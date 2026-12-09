@@ -1,0 +1,17 @@
+{
+  "name": "@common-thread/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@common-thread/audio": "*",
+    "@common-thread/providers": "*",
+    "@common-thread/schema": "*",
+    "@common-thread/search": "*"
+  }
+}

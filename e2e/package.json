@@ -1,0 +1,17 @@
+{
+  "name": "@common-thread/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@common-thread/fixtures": "*",
+    "@common-thread/schema": "*"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.54.0"
+  }
+}

@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-source: "Gelasio", Georgia, serif;
+  --font-author: "Fira Sans", system-ui, -apple-system, sans-serif;
+  --font-machine: "Fira Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --subject-red: #e05a5a;
+  --subject-gold: #e5b44a;
+  --subject-blue: #4d9de0;
+  --subject-green: #49b675;
+  --subject-violet: #9d7ce8;
+  --subject-teal: #3bb8b8;
+}
+
+body {
+  font-family: var(--font-author);
+  background-color: #0b101b;
+  color: #edf2f9;
+  margin: 0;
+}
