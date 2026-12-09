@@ -7,10 +7,12 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@common-thread/audio": "*",
+    "@common-thread/diff": "*",
     "@common-thread/fixtures": "*",
     "@common-thread/providers": "*",
     "@common-thread/schema": "*",

@@ -6,7 +6,8 @@
   "main": "./src/index.ts",
   "scripts": {
     "dev": "tsx src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@common-thread/audio": "*",

@@ -1,4 +1,35 @@
-import type { AudioChunk, CropBox, TranscriptSegment } from "@common-thread/schema";
+import type { AudioChunk } from "@common-thread/schema";
+import {
+  LocalTranscriptionProvider,
+  createTranscriptionProvider,
+  type TranscriptionProvider,
+} from "./transcription.js";
+import {
+  SafeLinkExtractorProvider,
+  type LinkExtractorProvider,
+} from "./link-extractor.js";
+import {
+  LocalBookPhotoExtractorProvider,
+  type BookPhotoExtractorProvider,
+  type BookPhotoOcrProvider,
+} from "./book-photo.js";
+import {
+  LocalFileStorageProvider,
+  MemoryStorageProvider,
+  createStorageProvider,
+  type StorageProvider,
+} from "./storage.js";
+import {
+  MemoryEmailProvider,
+  createEmailProvider,
+  type EmailProvider,
+} from "./email.js";
+
+export * from "./transcription.js";
+export * from "./link-extractor.js";
+export * from "./book-photo.js";
+export * from "./storage.js";
+export * from "./email.js";
 
 export interface EmbeddingProvider {
   embed(texts: string[]): Promise<number[][]>;
@@ -9,24 +40,6 @@ export interface TtsProvider {
     chunks: AudioChunk[];
     voiceSet: string;
   }): Promise<{ storage_key: string; duration_s: number; mime: string }>;
-}
-
-export interface BookPhotoOcrProvider {
-  extractQuote(input: {
-    storage_key: string;
-    crop_box: CropBox;
-  }): Promise<{ text: string; confidence: number }>;
-}
-
-export interface TranscriptionProvider {
-  transcribe(input: {
-    storage_key: string;
-    mime: string;
-  }): Promise<TranscriptSegment[]>;
-}
-
-export interface EmailProvider {
-  sendMagicLink(input: { email: string; url: string; token: string }): Promise<void>;
 }
 
 export interface BillingProvider {
@@ -45,16 +58,39 @@ export interface ProviderRegistry {
   embeddings: EmbeddingProvider;
   tts: TtsProvider;
   bookOcr: BookPhotoOcrProvider;
+  bookPhoto: BookPhotoExtractorProvider;
   transcription: TranscriptionProvider;
+  linkExtractor: LinkExtractorProvider;
+  storage: StorageProvider;
   email: EmailProvider;
   billing: BillingProvider;
+}
+
+export interface LocalDevProviderOptions {
+  mediaDir?: string;
+  useMemoryStorage?: boolean;
+  logEmailToConsole?: boolean;
 }
 
 /**
  * Deterministic zero-network local/dev provider bundle so the entire stack
  * runs cleanly offline and in Playwright E2E tests without API keys.
  */
-export function createLocalDevProviders(): ProviderRegistry {
+export function createLocalDevProviders(
+  options: LocalDevProviderOptions = {}
+): ProviderRegistry {
+  const bookPhoto = new LocalBookPhotoExtractorProvider();
+  const transcription = new LocalTranscriptionProvider();
+  const linkExtractor = new SafeLinkExtractorProvider();
+  const storage = options.useMemoryStorage
+    ? new MemoryStorageProvider()
+    : new LocalFileStorageProvider({
+        baseDir: options.mediaDir ?? ".data/media",
+      });
+  const email = new MemoryEmailProvider({
+    logToConsole: options.logEmailToConsole ?? false,
+  });
+
   return {
     embeddings: {
       async embed(texts) {
@@ -78,31 +114,12 @@ export function createLocalDevProviders(): ProviderRegistry {
         };
       },
     },
-    bookOcr: {
-      async extractQuote({ storage_key, crop_box }) {
-        return {
-          text: `[Verified book excerpt from ${storage_key} page ${crop_box.page_number ?? "?"}]`,
-          confidence: 0.96,
-        };
-      },
-    },
-    transcription: {
-      async transcribe({ storage_key }) {
-        return [
-          {
-            start: 0,
-            end: 5,
-            speaker: "Speaker 1",
-            text: `Transcript segment for ${storage_key}`,
-          },
-        ];
-      },
-    },
-    email: {
-      async sendMagicLink() {
-        // Logged by API layer in dev mode
-      },
-    },
+    bookOcr: bookPhoto,
+    bookPhoto,
+    transcription,
+    linkExtractor,
+    storage,
+    email,
     billing: {
       async createCheckoutSession({ spaceId, plan, returnUrl }) {
         return {
@@ -114,5 +131,21 @@ export function createLocalDevProviders(): ProviderRegistry {
         return { url: `${returnUrl}?billing=portal_mock` };
       },
     },
+  };
+}
+
+/**
+ * Builds a ProviderRegistry configured from environment variables,
+ * automatically falling back to deterministic local dev providers when keys are unset.
+ */
+export function createProvidersFromEnv(
+  env: Record<string, string | undefined> = process.env
+): ProviderRegistry {
+  const base = createLocalDevProviders();
+  return {
+    ...base,
+    transcription: createTranscriptionProvider(env),
+    storage: createStorageProvider(env),
+    email: createEmailProvider(env),
   };
 }

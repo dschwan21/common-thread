@@ -1,36 +1,53 @@
 import type { CommonThreadRepository } from "@common-thread/schema";
-import { buildThreadAudioScript } from "@common-thread/audio";
-import { createLocalDevProviders, type ProviderRegistry } from "@common-thread/providers";
+import {
+  createWorkerContext,
+  executeWorkerJob,
+  type CreateWorkerContextOptions,
+  type WorkerContext,
+} from "./handlers.js";
+import {
+  createJobQueue,
+  type RedisBullMqTransport,
+} from "./queue.js";
+import type { JobQueue } from "./types.js";
 
-export type WorkerJob =
-  | { kind: "index.entry"; entryId: string }
-  | { kind: "audio.generate"; threadId: string; voiceSet?: string }
-  | { kind: "capture.ocr"; entryId: string };
+export * from "./types.js";
+export * from "./handlers.js";
+export * from "./queue.js";
 
-export async function processWorkerJob(
-  job: WorkerJob,
+export interface WorkerRuntime {
+  context: WorkerContext;
+  queue: JobQueue;
+}
+
+export interface CreateWorkerRuntimeOptions extends CreateWorkerContextOptions {
+  redisUrl?: string;
+  queueName?: string;
+  redisTransport?: RedisBullMqTransport;
+  concurrency?: number;
+  defaultMaxAttempts?: number;
+  retryDelayMs?: number;
+}
+
+/**
+ * Convenience factory wiring a WorkerContext (search indexer, audio synthesizer + chunk cache,
+ * transcription, storage, email) directly to an async JobQueue (in-process or Redis/BullMQ).
+ */
+export function createWorkerRuntime(
   repo: CommonThreadRepository,
-  providers: ProviderRegistry = createLocalDevProviders()
-): Promise<{ ok: boolean; detail: string }> {
-  switch (job.kind) {
-    case "audio.generate": {
-      const detail = repo.getThreadDetail(job.threadId, { userId: null });
-      if (!detail) {
-        return { ok: false, detail: `Thread ${job.threadId} not found` };
-      }
-      const pronunciations = repo.getPronunciations(detail.space.id);
-      const script = buildThreadAudioScript(detail, pronunciations);
-      const synth = await providers.tts.synthesize({
-        chunks: script.chunks,
-        voiceSet: job.voiceSet ?? "default-3voice",
-      });
-      return {
-        ok: true,
-        detail: `Synthesized ${script.chunks.length} chunks (${synth.duration_s}s)`,
-      };
+  options: CreateWorkerRuntimeOptions = {}
+): WorkerRuntime {
+  const context = createWorkerContext(repo, options);
+  const queue = createJobQueue(
+    (job) => executeWorkerJob(job, context),
+    {
+      redisUrl: options.redisUrl,
+      queueName: options.queueName,
+      redisTransport: options.redisTransport,
+      concurrency: options.concurrency,
+      defaultMaxAttempts: options.defaultMaxAttempts,
+      retryDelayMs: options.retryDelayMs,
     }
-    case "index.entry":
-    case "capture.ocr":
-      return { ok: true, detail: `Processed ${job.kind} for ${job.entryId}` };
-  }
+  );
+  return { context, queue };
 }
