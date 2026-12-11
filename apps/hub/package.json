@@ -1,0 +1,23 @@
+{
+  "name": "@common-thread/hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Common Thread, the Claude version: a person's hub as their home page, with rabbit holes you read as a path of sources and notes.",
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "next": "14.2.15",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.1",
+    "@types/react-dom": "^18.3.1"
+  }
+}

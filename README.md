@@ -1,5 +1,7 @@
 # Common Thread v1
 
+> **Claude version:** on this branch, `apps/hub` is a smaller, reading-first take on Common Thread: a hub as your home page, a door for each rabbit hole, and a path through the sources with your notes in between. See [apps/hub/README.md](./apps/hub/README.md). Run it with `npm run dev:hub`.
+
 Primary-source research hubs, timelines, word-level comparisons, and guaranteed right of reply.
 
 See [SPEC.md](./SPEC.md) for the full product and technical specification and [OPEN_QUESTIONS.md](./OPEN_QUESTIONS.md) for resolved v1 decisions and v2 roadmap questions.

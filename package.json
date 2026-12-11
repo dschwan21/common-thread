@@ -15,6 +15,7 @@
   "scripts": {
     "dev:api": "npm --workspace=@common-thread/api run dev",
     "dev:web": "npm --workspace=@common-thread/web run dev",
+    "dev:hub": "npm --workspace=@common-thread/hub run dev",
     "dev:worker": "npm --workspace=@common-thread/worker run dev",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
@@ -23,7 +24,8 @@
     "test:fixtures": "npm --workspace=@common-thread/fixtures run test",
     "test:e2e": "npm --workspace=@common-thread/e2e run test:e2e",
     "db:migrate": "node scripts/migrate.mjs",
-    "db:seed": "tsx scripts/seed.ts"
+    "db:seed": "tsx scripts/seed.ts",
+    "smoke:hub": "npm --workspace=@common-thread/hub run smoke"
   },
   "devDependencies": {
     "@types/node": "^20.16.11",

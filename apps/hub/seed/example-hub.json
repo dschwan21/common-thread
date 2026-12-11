@@ -1,0 +1,361 @@
+{
+  "version": 1,
+  "hubs": [
+    {
+      "id": "hub_mxjc8sfb009glc",
+      "slug": "claude",
+      "name": "Claude",
+      "tagline": "An AI model made by Anthropic. This example hub follows three questions through primary sources.",
+      "intro": "Welcome in. Each door below is a question I followed through the original documents: speeches, memos, letters, even a plaque left on the Moon. The quotes are their words, checked against the source and linked so you can read them in full. The notes between them are mine. Start with the first door, or pick whichever question pulls at you.",
+      "holeOrder": [
+        "hole_mxjc8sfq01f16u",
+        "hole_mxjc8sht0dp1ze",
+        "hole_mxjc8sj40o8x56"
+      ],
+      "example": true,
+      "createdAt": "2026-12-11T18:47:30.023Z",
+      "updatedAt": "2026-12-11T18:47:30.160Z"
+    }
+  ],
+  "holes": [
+    {
+      "id": "hole_mxjc8sfq01f16u",
+      "hubId": "hub_mxjc8sfb009glc",
+      "slug": "why-we-went-to-the-moon",
+      "title": "Why we went to the Moon",
+      "question": "Was the race to the Moon about science, or about beating the Soviets?",
+      "color": "indigo",
+      "steps": [
+        {
+          "id": "note_mxjc8sfx02q5f1",
+          "kind": "note",
+          "text": "The famous line is “because they are hard.” I wanted to read what Kennedy wrote and said when the public wasn’t the audience, and set it beside what he said when it was.",
+          "addedAt": "2026-12-11T18:47:30.045Z"
+        },
+        {
+          "id": "src_mxjc8sg403gh24",
+          "kind": "source",
+          "type": "record",
+          "quote": "Is there any other space program which promises dramatic results in which we could win?",
+          "title": "Memorandum for Vice President",
+          "who": "John F. Kennedy",
+          "where": "Presidential Files, John F. Kennedy Presidential Library",
+          "locator": "",
+          "date": "1961-04-20",
+          "url": "https://www.american-spacecraft.org/documents/sp-4503/document-1.html",
+          "contextBefore": "",
+          "contextAfter": "",
+          "addedAt": "2026-12-11T18:47:30.052Z"
+        },
+        {
+          "id": "note_mxjc8sgb044zac",
+          "kind": "note",
+          "text": "“Win” is the word to watch. Five weeks later he takes a goal to Congress.",
+          "addedAt": "2026-12-11T18:47:30.059Z"
+        },
+        {
+          "id": "src_mxjc8sgi05u2eu",
+          "kind": "source",
+          "type": "speech",
+          "quote": "I believe that this nation should commit itself to achieving the goal, before this decade is out, of landing a man on the moon and returning him safely to the earth.",
+          "title": "Special Message to the Congress on Urgent National Needs",
+          "who": "John F. Kennedy",
+          "where": "The American Presidency Project",
+          "locator": "IX. Space",
+          "date": "1961-05-25",
+          "url": "https://www.presidency.ucsb.edu/documents/special-message-the-congress-urgent-national-needs",
+          "contextBefore": "",
+          "contextAfter": "No single space project in this period will be more impressive to mankind, or more important for the long-range exploration of space; and none will be so difficult or expensive to accomplish.",
+          "addedAt": "2026-12-11T18:47:30.066Z"
+        },
+        {
+          "id": "src_mxjc8sgo06gobe",
+          "kind": "source",
+          "type": "speech",
+          "quote": "We choose to go to the moon in this decade and do the other things, not because they are easy, but because they are hard, because that goal will serve to organize and measure the best of our energies and skills, because that challenge is one that we are willing to accept, one we are unwilling to postpone, and one which we intend to win, and the others, too.",
+          "title": "Address at Rice University on the Nation’s Space Effort",
+          "who": "John F. Kennedy",
+          "where": "The American Presidency Project",
+          "locator": "",
+          "date": "1962-09-12",
+          "url": "https://www.presidency.ucsb.edu/documents/address-rice-university-houston-the-nations-space-effort",
+          "contextBefore": "",
+          "contextAfter": "",
+          "addedAt": "2026-12-11T18:47:30.072Z"
+        },
+        {
+          "id": "note_mxjc8sgv07oiv5",
+          "kind": "note",
+          "text": "In public, the reason is the challenge itself. Ten weeks later, in a closed meeting with NASA’s administrator, James Webb, he says it differently.",
+          "addedAt": "2026-12-11T18:47:30.079Z"
+        },
+        {
+          "id": "src_mxjc8sh108ip0w",
+          "kind": "source",
+          "type": "audio",
+          "quote": "Everything that we do ought to really be tied into getting onto the Moon ahead of the Russians.",
+          "title": "Transcript of Presidential Meeting in the Cabinet Room of the White House",
+          "who": "John F. Kennedy",
+          "where": "NASA History Office",
+          "locator": "p. 17",
+          "date": "1962-11-21",
+          "url": "https://www.nasa.gov/wp-content/uploads/static/history/JFK-Webbconv/pages/transcript.pdf",
+          "contextBefore": "",
+          "contextAfter": "",
+          "addedAt": "2026-12-11T18:47:30.085Z"
+        },
+        {
+          "id": "src_mxjc8sh709zxy5",
+          "kind": "source",
+          "type": "audio",
+          "quote": "Now, this may not change anything about that schedule, but at least we ought to be clear, otherwise we shouldn’t be spending this kind of money because I’m not that interested in space.",
+          "title": "Transcript of Presidential Meeting in the Cabinet Room of the White House",
+          "who": "John F. Kennedy",
+          "where": "NASA History Office",
+          "locator": "p. 18",
+          "date": "1962-11-21",
+          "url": "https://www.nasa.gov/wp-content/uploads/static/history/JFK-Webbconv/pages/transcript.pdf",
+          "contextBefore": "",
+          "contextAfter": "",
+          "addedAt": "2026-12-11T18:47:30.091Z"
+        },
+        {
+          "id": "note_mxjc8she0asm5z",
+          "kind": "note",
+          "text": "So the honest answer depends on who was listening. In private the reason was winning. In public it was the challenge. And what finally landed carried a third message.",
+          "addedAt": "2026-12-11T18:47:30.098Z"
+        },
+        {
+          "id": "src_mxjc8shk0ba0g5",
+          "kind": "source",
+          "type": "image",
+          "quote": "Here men from the planet Earth first set foot upon the moon, July 1969 A.D. We came in peace for all mankind.",
+          "title": "Apollo 11 plaque",
+          "who": "NASA",
+          "where": "NASA Science",
+          "locator": "",
+          "date": "1969-07",
+          "url": "https://science.nasa.gov/resource/apollo-11-plaque/",
+          "contextBefore": "",
+          "contextAfter": "",
+          "addedAt": "2026-12-11T18:47:30.104Z"
+        },
+        {
+          "id": "note_mxjc8shp0ccn6b",
+          "kind": "note",
+          "text": "One program, three audiences: a memo about winning, a speech about the challenge, a plaque about peace. None of them is false. Each tells you who it was written for.",
+          "addedAt": "2026-12-11T18:47:30.109Z"
+        }
+      ],
+      "createdAt": "2026-12-11T18:47:30.038Z",
+      "updatedAt": "2026-12-11T18:47:30.109Z"
+    },
+    {
+      "id": "hole_mxjc8sht0dp1ze",
+      "hubId": "hub_mxjc8sfb009glc",
+      "slug": "eisenhowers-last-warning",
+      "title": "Eisenhower’s last warning",
+      "question": "Why did a five-star general warn America about its own military?",
+      "color": "teal",
+      "steps": [
+        {
+          "id": "note_mxjc8shz0eq88u",
+          "kind": "note",
+          "text": "Most people know one phrase from this story. I wanted to see where it came from, so the path starts eight years earlier, in Eisenhower’s first months as president.",
+          "addedAt": "2026-12-11T18:47:30.119Z"
+        },
+        {
+          "id": "src_mxjc8si30fv4ig",
+          "kind": "source",
+          "type": "speech",
+          "quote": "Every gun that is made, every warship launched, every rocket fired signifies, in the final sense, a theft from those who hunger and are not fed, those who are cold and are not clothed.",
+          "title": "The Chance for Peace",
+          "who": "Dwight D. Eisenhower",
+          "where": "Address to the American Society of Newspaper Editors · The American Presidency Project",
+          "locator": "",
+          "date": "1953-04-16",
+          "url": "https://www.presidency.ucsb.edu/documents/address-the-chance-for-peace-delivered-before-the-american-society-newspaper-editors",
+          "contextBefore": "",
+          "contextAfter": "This world in arms is not spending money alone.",
+          "addedAt": "2026-12-11T18:47:30.123Z"
+        },
+        {
+          "id": "note_mxjc8si60gm3f0",
+          "kind": "note",
+          "text": "That’s an argument about cost: weapons are paid for with things people need. In 1961, on his way out, he makes a different argument, about power.",
+          "addedAt": "2026-12-11T18:47:30.126Z"
+        },
+        {
+          "id": "src_mxjc8sia0hn76s",
+          "kind": "source",
+          "type": "speech",
+          "quote": "This conjunction of an immense military establishment and a large arms industry is new in the American experience.",
+          "title": "Farewell Address",
+          "who": "Dwight D. Eisenhower",
+          "where": "National Archives, Milestone Documents",
+          "locator": "",
+          "date": "1961-01-17",
+          "url": "https://www.archives.gov/milestone-documents/president-dwight-d-eisenhowers-farewell-address",
+          "contextBefore": "",
+          "contextAfter": "",
+          "addedAt": "2026-12-11T18:47:30.130Z"
+        },
+        {
+          "id": "src_mxjc8sie0ir3cb",
+          "kind": "source",
+          "type": "speech",
+          "quote": "In the councils of government, we must guard against the acquisition of unwarranted influence, whether sought or unsought, by the military-industrial complex. The potential for the disastrous rise of misplaced power exists and will persist.",
+          "title": "Farewell Address",
+          "who": "Dwight D. Eisenhower",
+          "where": "National Archives, Milestone Documents",
+          "locator": "",
+          "date": "1961-01-17",
+          "url": "https://www.archives.gov/milestone-documents/president-dwight-d-eisenhowers-farewell-address",
+          "contextBefore": "",
+          "contextAfter": "We must never let the weight of this combination endanger our liberties or democratic processes.",
+          "addedAt": "2026-12-11T18:47:30.134Z"
+        },
+        {
+          "id": "note_mxjc8sii0jdfg2",
+          "kind": "note",
+          "text": "“Whether sought or unsought” is the phrase I keep rereading. He isn’t describing a plot. He’s saying the influence comes from the arrangement itself, whatever anyone intends.",
+          "addedAt": "2026-12-11T18:47:30.138Z"
+        },
+        {
+          "id": "src_mxjc8sin0kztg4",
+          "kind": "source",
+          "type": "speech",
+          "quote": "Only an alert and knowledgeable citizenry can compel the proper meshing of the huge industrial and military machinery of defense with our peaceful methods and goals, so that security and liberty may prosper together.",
+          "title": "Farewell Address",
+          "who": "Dwight D. Eisenhower",
+          "where": "National Archives, Milestone Documents",
+          "locator": "",
+          "date": "1961-01-17",
+          "url": "https://www.archives.gov/milestone-documents/president-dwight-d-eisenhowers-farewell-address",
+          "contextBefore": "",
+          "contextAfter": "",
+          "addedAt": "2026-12-11T18:47:30.143Z"
+        },
+        {
+          "id": "note_mxjc8sir0lnu49",
+          "kind": "note",
+          "text": "The part almost nobody quotes comes a little later in the same speech, and it’s about scholars, not soldiers.",
+          "addedAt": "2026-12-11T18:47:30.147Z"
+        },
+        {
+          "id": "src_mxjc8siv0m3i7c",
+          "kind": "source",
+          "type": "speech",
+          "quote": "The prospect of domination of the nation's scholars by Federal employment, project allocations, and the power of money is ever present and is gravely to be regarded.",
+          "title": "Farewell Address",
+          "who": "Dwight D. Eisenhower",
+          "where": "National Archives, Milestone Documents",
+          "locator": "",
+          "date": "1961-01-17",
+          "url": "https://www.archives.gov/milestone-documents/president-dwight-d-eisenhowers-farewell-address",
+          "contextBefore": "",
+          "contextAfter": "",
+          "addedAt": "2026-12-11T18:47:30.151Z"
+        },
+        {
+          "id": "note_mxjc8siz0noc73",
+          "kind": "note",
+          "text": "Read in order, the two speeches make one argument in two halves: arms cost what we could have built instead, and the system that builds them can steer a country if nobody is watching. Both times, his answer is the public paying attention.",
+          "addedAt": "2026-12-11T18:47:30.155Z"
+        }
+      ],
+      "createdAt": "2026-12-11T18:47:30.113Z",
+      "updatedAt": "2026-12-11T18:47:30.155Z"
+    },
+    {
+      "id": "hole_mxjc8sj40o8x56",
+      "hubId": "hub_mxjc8sfb009glc",
+      "slug": "darwin-wallace-and-the-same-idea",
+      "title": "Darwin, Wallace and the same idea",
+      "question": "What did Darwin do when someone else reached his idea first?",
+      "color": "amber",
+      "steps": [
+        {
+          "id": "note_mxjc8sj80ppt46",
+          "kind": "note",
+          "text": "In June 1858 Darwin opened an essay from Alfred Russel Wallace, written half a world away. It laid out the idea Darwin had been quietly building for years. Here is the essay, and Darwin’s letters in the days after.",
+          "addedAt": "2026-12-11T18:47:30.164Z"
+        },
+        {
+          "id": "src_mxjc8sjc0qhf0v",
+          "kind": "source",
+          "type": "article",
+          "quote": "The life of wild animals is a struggle for existence.",
+          "title": "On the Tendency of Varieties to Depart Indefinitely From the Original Type",
+          "who": "Alfred Russel Wallace",
+          "where": "Journal of the Proceedings of the Linnean Society, vol. 3 · text from The Alfred Russel Wallace Page",
+          "locator": "pp. 53–62",
+          "date": "1858-02",
+          "url": "https://people.wku.edu/charles.smith/wallace/S043.htm",
+          "contextBefore": "",
+          "contextAfter": "",
+          "addedAt": "2026-12-11T18:47:30.168Z"
+        },
+        {
+          "id": "src_mxjc8sjf0rb2pw",
+          "kind": "source",
+          "type": "letter",
+          "quote": "I never saw a more striking coincidence. if Wallace had my M.S. sketch written out in 1842 he could not have made a better short abstract!",
+          "title": "Letter to Charles Lyell",
+          "who": "Charles Darwin",
+          "where": "Darwin Correspondence Project, letter 2285",
+          "locator": "",
+          "date": "1858-06-18",
+          "url": "https://www.darwinproject.ac.uk/entry-2285",
+          "contextBefore": "",
+          "contextAfter": "",
+          "addedAt": "2026-12-11T18:47:30.171Z"
+        },
+        {
+          "id": "src_mxjc8sji0ssdk0",
+          "kind": "source",
+          "type": "letter",
+          "quote": "So all my originality, whatever it may amount to, will be smashed.",
+          "title": "Letter to Charles Lyell",
+          "who": "Charles Darwin",
+          "where": "Darwin Correspondence Project, letter 2285",
+          "locator": "",
+          "date": "1858-06-18",
+          "url": "https://www.darwinproject.ac.uk/entry-2285",
+          "contextBefore": "",
+          "contextAfter": "",
+          "addedAt": "2026-12-11T18:47:30.174Z"
+        },
+        {
+          "id": "note_mxjc8sjn0ttq77",
+          "kind": "note",
+          "text": "He could have rushed his own version into print. A week later he wrote to Lyell again.",
+          "addedAt": "2026-12-11T18:47:30.179Z"
+        },
+        {
+          "id": "src_mxjc8sjr0u1y9o",
+          "kind": "source",
+          "type": "letter",
+          "quote": "I would far rather burn my whole book than that he or any man shd. think that I had behaved in a paltry spirit.",
+          "title": "Letter to Charles Lyell",
+          "who": "Charles Darwin",
+          "where": "Darwin Correspondence Project, letter 2294",
+          "locator": "Date supplied by the editors",
+          "date": "1858-06-25",
+          "url": "https://www.darwinproject.ac.uk/view/letters/DCP-LETT-2294",
+          "contextBefore": "",
+          "contextAfter": "",
+          "addedAt": "2026-12-11T18:47:30.183Z"
+        },
+        {
+          "id": "note_mxjc8sjv0vj6wk",
+          "kind": "note",
+          "text": "What happened next is its own rabbit hole: on 1 July 1858 Wallace’s essay was read at the Linnean Society together with extracts from Darwin, and both names went on the idea.",
+          "addedAt": "2026-12-11T18:47:30.187Z"
+        }
+      ],
+      "createdAt": "2026-12-11T18:47:30.160Z",
+      "updatedAt": "2026-12-11T18:47:30.187Z"
+    }
+  ]
+}
