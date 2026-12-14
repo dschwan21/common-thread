@@ -55,9 +55,9 @@ export default async function HolePage({ params, searchParams }: Props) {
           <span className="here">{hole.title}</span>
           {st.sources > 0 ? (
             <TrailProgress total={st.sources} />
-          ) : (
+          ) : children.length > 0 ? (
             <span className="pos mono">{children.length === 1 ? "1 rabbit hole" : `${children.length} rabbit holes`} inside</span>
-          )}
+          ) : null}
         </div>
       </header>
       {edit && (
@@ -136,6 +136,28 @@ export default async function HolePage({ params, searchParams }: Props) {
           </div>
         )}
 
+        {edit && hole.steps.length === 0 && (
+          <div className="path-guide">
+            <b>How a path works</b>
+            <ol>
+              <li>
+                <b>Add a source:</b> paste the exact words from the original and say who said them.
+              </li>
+              <li>
+                <b>Add a note:</b> say in your own words why it matters. Notes sit between sources, in your color.
+              </li>
+              <li>
+                <b>Keep going</b> in the order you want someone to read them. You can add or move things anywhere later.
+              </li>
+            </ol>
+            {children.length === 0 && (
+              <p className="muted">
+                Is this a big topic? Add rabbit holes inside it instead, like Tariffs and Rent control inside Econ policies.
+              </p>
+            )}
+          </div>
+        )}
+
         <ol className="path" aria-label="The path through this rabbit hole">
           {edit && (
             <InsertPoint
@@ -194,7 +216,7 @@ export default async function HolePage({ params, searchParams }: Props) {
             {nextDoors.length > 0 && (
               <div className="doors">
                 {nextDoors.map((h) => (
-                  <Door key={h.id} hub={hub} hole={h} index={holes.indexOf(h)} inside={insideOf(h)} />
+                  <Door key={h.id} hub={hub} hole={h} inside={insideOf(h)} />
                 ))}
               </div>
             )}

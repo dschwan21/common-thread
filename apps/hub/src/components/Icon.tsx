@@ -21,6 +21,7 @@ const P: Record<string, string> = {
   down: '<path d="M8 3v10M4 9l4 4 4-4"/>',
   trash: '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9"/>',
   door: '<path d="M4 14V2.5h8V14M2.5 14h11"/><circle cx="9.8" cy="8.5" r=".6" fill="currentColor"/>',
+  check: '<path d="M3.5 8.5l3 3 6-7"/>',
   thread: '<path d="M3 13C3 3 13 3 13 13"/><circle cx="3" cy="13" r="1.6" fill="currentColor"/><circle cx="13" cy="13" r="1.6" fill="currentColor"/>',
 };
 

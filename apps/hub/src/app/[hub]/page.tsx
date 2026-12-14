@@ -4,7 +4,8 @@ import { Icon } from "@/components/Icon";
 import { Avatar, Beads, Brand, Door, holeMeta } from "@/components/parts";
 import { HoleOrderTools, HubEditor, NewHole } from "@/components/edit";
 import { plural, possessive } from "@/lib/format";
-import { allHolesOf, ancestorsOf, childrenOf, getHubBySlug, holeStats, holesOf } from "@/lib/ops";
+import { allHolesOf, ancestorsOf, childrenOf, firstReadable, getHubBySlug, holeStats, holesOf, setupProgress } from "@/lib/ops";
+import { Guide } from "@/components/Guide";
 import { searchHub } from "@/lib/search";
 import { loadStore } from "@/lib/store";
 import type { Hole, Hub, SourceStep } from "@/lib/types";
@@ -19,13 +20,15 @@ export async function generateMetadata({ params }: Props) {
   return { title: hub ? `${possessive(hub.name)} hub · Common Thread` : "Common Thread" };
 }
 
-function StartHere({ hub, hole, inside }: { hub: Hub; hole: Hole; inside: Hole[] }) {
+function StartHere({ hub, hole, inside, within }: { hub: Hub; hole: Hole; inside: Hole[]; within: Hole[] }) {
   const preview = hole.steps.slice(0, inside.length ? 2 : 4);
   let n = 0;
   return (
     <Link className={`start c-${hole.color}`} href={`/${hub.slug}/${hole.slug}`}>
       <div className="start-l">
-        <span className="label">Start here · Rabbit hole 1</span>
+        <span className="label">
+          Start here{within.length ? ` · inside ${within.map((h) => h.title).join(" › ")}` : ""}
+        </span>
         <h2>{hole.title}</h2>
         {hole.question && <p className="q">{hole.question}</p>}
         {hole.steps.length > 0 && <Beads hole={hole} />}
@@ -55,7 +58,7 @@ function StartHere({ hub, hole, inside }: { hub: Hub; hole: Hole; inside: Hole[]
               <span>
                 <span className="t">{s.title || s.who || s.where}</span>
                 <br />
-                <span className="s">{[s.who !== s.title ? s.who : "", s.date.slice(0, 4)].filter(Boolean).join(" · ")}</span>
+                <span className="s">{[s.title ? s.who : "", s.date.slice(0, 4)].filter(Boolean).join(" · ")}</span>
               </span>
             </div>
           ) : (
@@ -75,6 +78,54 @@ function StartHere({ hub, hole, inside }: { hub: Hub; hole: Hole; inside: Hole[]
   );
 }
 
+type Block = { kind: "doors"; holes: Hole[] } | { kind: "room"; hole: Hole };
+
+/**
+ * Lay out the hub's rabbit holes in the owner's order. One that holds others
+ * becomes a room with its own doors showing, so a category never hides what's
+ * inside it behind one more click. The ones in between are grouped as doors.
+ */
+function blocks(holes: Hole[], insideOf: (h: Hole) => Hole[]): Block[] {
+  const out: Block[] = [];
+  for (const h of holes) {
+    if (insideOf(h).length > 0) {
+      out.push({ kind: "room", hole: h });
+    } else {
+      const last = out[out.length - 1];
+      if (last && last.kind === "doors") last.holes.push(h);
+      else out.push({ kind: "doors", holes: [h] });
+    }
+  }
+  return out;
+}
+
+function Room({ hub, hole, inside, insideOf }: { hub: Hub; hole: Hole; inside: Hole[]; insideOf: (h: Hole) => Hole[] }) {
+  return (
+    <div className={`room c-${hole.color}`}>
+      <div className="room-h">
+        <Link href={`/${hub.slug}/${hole.slug}`}>
+          <h3>{hole.title}</h3>
+        </Link>
+        {hole.question && <p className="q">{hole.question}</p>}
+        <span className="mono muted">
+          {plural(inside.length, "rabbit hole")} inside
+          {hole.steps.length > 0 && (
+            <>
+              {" · "}
+              <Link href={`/${hub.slug}/${hole.slug}`}>its own path: {holeMeta(hole)}</Link>
+            </>
+          )}
+        </span>
+      </div>
+      <div className="doors">
+        {inside.map((c) => (
+          <Door key={c.id} hub={hub} hole={c} inside={insideOf(c).map((x) => x.title)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default async function HubPage({ params, searchParams }: Props) {
   const store = await loadStore();
   const hub = getHubBySlug(store, params.hub);
@@ -85,8 +136,10 @@ export default async function HubPage({ params, searchParams }: Props) {
   const everyHole = allHolesOf(store, hub);
   const insideOf = (h: Hole) => childrenOf(store, h);
   const results = q ? searchHub(store, hub, q) : [];
-  const start = !edit ? holes.find((h) => h.steps.length > 0 || insideOf(h).length > 0) : undefined;
-  const rest = start ? holes.filter((h) => h.id !== start.id) : holes;
+  // Start here is the first thing there is to read, however deep it sits.
+  const start = !edit ? firstReadable(store, hub) : undefined;
+  const rest = holes.filter((h) => h.id !== start?.id);
+  const progress = setupProgress(store, hub);
   const recent = everyHole
     .flatMap((h) => h.steps.filter((s): s is SourceStep => s.kind === "source").map((s) => ({ s, h })))
     .sort((a, b) => b.s.addedAt.localeCompare(a.s.addedAt))
@@ -130,7 +183,7 @@ export default async function HubPage({ params, searchParams }: Props) {
             <h1>{hub.name}</h1>
             {hub.tagline && <p className="tagline">{hub.tagline}</p>}
             {edit && (
-              <div style={{ marginTop: 14 }}>
+              <div style={{ marginTop: 14 }} id="hub-editor">
                 <HubEditor hub={hub} />
               </div>
             )}
@@ -138,6 +191,11 @@ export default async function HubPage({ params, searchParams }: Props) {
           {hub.intro && <p className="intro">{hub.intro}</p>}
         </section>
 
+        {!hub.example && !progress.done && (edit || !progress.hasSource) && (
+          <Guide hub={hub} progress={progress} edit={edit} />
+        )}
+
+        {totalSources > 0 && (
         <div className="key">
           <span className="k">
             <i className="k-src" /> <span><b>Sources</b> in their own words</span>
@@ -153,6 +211,7 @@ export default async function HubPage({ params, searchParams }: Props) {
             <input name="q" defaultValue={q} placeholder={`Search ${possessive(hub.name)} hub`} aria-label="Search this hub" />
           </form>
         </div>
+        )}
 
         {q && (
           <section className="section" style={{ borderTop: 0, paddingBottom: 8 }} aria-label="Search results">
@@ -190,36 +249,45 @@ export default async function HubPage({ params, searchParams }: Props) {
           </section>
         )}
 
-        {start && <StartHere hub={hub} hole={start} inside={insideOf(start)} />}
+        {start && <StartHere hub={hub} hole={start} inside={insideOf(start)} within={ancestorsOf(store, start)} />}
 
-        {(edit || rest.length > 0 || !start) && (
-        <section className="section" style={{ borderTop: start ? undefined : 0 }}>
-          <div className="section-h">
-            <h2>{start ? "More rabbit holes" : "Rabbit holes"}</h2>
-            {!edit && holes.length === 0 && (
-              <Link className="btn small" href={`/${hub.slug}?edit=1`}>
-                <Icon name="plus" size={13} /> Add your first
-              </Link>
-            )}
-          </div>
-          <div className="doors">
-            {rest.map((h) => {
-              const index = holes.indexOf(h);
-              return edit ? (
+        {edit && (
+          <section className="section" style={{ borderTop: 0 }}>
+            <div className="section-h">
+              <h2>Rabbit holes</h2>
+              {holes.length > 1 && (
+                <span className="mono muted">Visitors start at the first one with something to read</span>
+              )}
+            </div>
+            <div className="doors">
+              {holes.map((h, index) => (
                 <div key={h.id}>
                   <Door hub={hub} hole={h} index={index} inside={insideOf(h).map((c) => c.title)} edit />
-                  <HoleOrderTools holeId={h.id} index={index} count={holes.length} />
+                  <HoleOrderTools holeId={h.id} index={index} count={holes.length} topLevel={false} />
+                </div>
+              ))}
+              <NewHole hubId={hub.id} hubSlug={hub.slug} startOpen={holes.length === 0} />
+            </div>
+          </section>
+        )}
+
+        {!edit && rest.length > 0 && (
+          <section className="section" style={{ borderTop: start ? undefined : 0 }}>
+            <div className="section-h">
+              <h2>{start && !start.parentId ? "More rabbit holes" : "Rabbit holes"}</h2>
+            </div>
+            {blocks(rest, insideOf).map((block, bi) =>
+              block.kind === "doors" ? (
+                <div className="doors" key={bi}>
+                  {block.holes.map((h) => (
+                    <Door key={h.id} hub={hub} hole={h} inside={insideOf(h).map((c) => c.title)} />
+                  ))}
                 </div>
               ) : (
-                <Door key={h.id} hub={hub} hole={h} index={index} inside={insideOf(h).map((c) => c.title)} />
-              );
-            })}
-            {edit && <NewHole hubId={hub.id} hubSlug={hub.slug} />}
-            {!edit && rest.length === 0 && !start && (
-              <p className="muted">Nothing here yet. Choose Edit to open your first rabbit hole.</p>
+                <Room key={block.hole.id} hub={hub} hole={block.hole} inside={insideOf(block.hole)} insideOf={insideOf} />
+              ),
             )}
-          </div>
-        </section>
+          </section>
         )}
 
         {recent.length > 0 && !edit && (
@@ -241,10 +309,11 @@ export default async function HubPage({ params, searchParams }: Props) {
           </section>
         )}
       </main>
-      <footer className="wrap foot">
-        Every quote on this hub was pasted by {hub.name} from the original and links back to it. Common Thread never
-        writes source text.
-      </footer>
+      {totalSources > 0 && (
+        <footer className="wrap foot">
+          Every quote on this hub was pasted by {hub.name} from the original. Common Thread never writes source text.
+        </footer>
+      )}
     </>
   );
 }

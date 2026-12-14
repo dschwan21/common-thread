@@ -352,3 +352,33 @@ mark { background: var(--mark); color: inherit; padding: 0 2px; border-radius: 2
 .preview-step.inner { align-items: center; }
 .preview-step.inner .dot { width: 10px; height: 10px; margin-left: 6px; border-radius: 50%; background: var(--c); }
 .start-r .label + .preview-step { margin-top: 0; }
+
+/* ---------- getting started ---------- */
+.guide { margin: 8px 0 28px; padding: 22px 24px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--voice) 35%, var(--line)); background: color-mix(in srgb, var(--voice) 6%, var(--surface)); }
+.guide-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.guide-h .label { color: var(--voice-ink); }
+.guide-h h2 { margin-top: 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.015em; }
+.guide-steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 4px; }
+.guide-steps li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+.guide-steps li:first-child { border-top: 0; }
+.guide-steps .tick { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line); font: 600 12px var(--f-mono); color: var(--ink-3); }
+.guide-steps li.done .tick { background: var(--voice); border-color: var(--voice); color: #fff; }
+.guide-steps li.done b { color: var(--ink-3); font-weight: 500; text-decoration: line-through; text-decoration-color: var(--line); }
+.guide-steps li.next .tick { border-color: var(--voice); color: var(--voice-ink); }
+.guide-steps p { margin-top: 3px; color: var(--ink-2); font-size: 14.5px; line-height: 1.45; max-width: 46em; }
+.guide-steps .btn { align-self: center; white-space: nowrap; }
+@media (max-width: 640px) { .guide-steps li { grid-template-columns: 26px minmax(0, 1fr); } .guide-steps .btn { grid-column: 2; justify-self: start; } }
+.path-guide { margin: 0 0 18px; padding: 16px 18px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--voice) 45%, var(--line)); background: color-mix(in srgb, var(--voice) 5%, transparent); font-size: 15px; line-height: 1.5; }
+.path-guide ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.path-guide p { margin-top: 10px; font-size: 14px; }
+
+/* ---------- a rabbit hole that holds others, shown as a room on the hub ---------- */
+.room { margin-top: 26px; padding: 20px 22px 22px; border-radius: 16px; border: 1px solid var(--line); border-top: 5px solid var(--c); background: color-mix(in srgb, var(--c) 4%, transparent); }
+.room-h { display: grid; gap: 6px; }
+.room-h a { text-decoration: none; color: inherit; }
+.room-h h3 { font-size: 24px; font-weight: 700; letter-spacing: -0.015em; }
+.room-h a:hover h3 { text-decoration: underline; text-decoration-color: var(--c); }
+.room-h .q { font-family: var(--f-read); font-style: italic; font-size: 17px; color: var(--ink-2); }
+.room-h .mono a { text-decoration: underline; color: var(--ink-2); }
+.room .doors { margin-top: 14px; }
+.section > .doors + .room, .section > .room + .doors { margin-top: 26px; }

@@ -59,7 +59,8 @@ export function Door({
 }: {
   hub: Hub;
   hole: Hole;
-  index: number;
+  /** Position among its siblings; shown as a number only when given. */
+  index?: number;
   edit?: boolean;
   /** Titles of the rabbit holes directly inside this one. */
   inside?: string[];
@@ -69,7 +70,7 @@ export function Door({
   return (
     <Link className={`door c-${hole.color}${empty ? " empty" : ""}`} href={`/${hub.slug}/${hole.slug}${edit ? "?edit=1" : ""}`}>
       <span className="label">
-        <Icon name="door" size={14} /> Rabbit hole {index + 1}
+        <Icon name="door" size={14} /> {index === undefined ? "Rabbit hole" : `Rabbit hole ${index + 1}`}
       </span>
       <h3>{hole.title}</h3>
       {hole.question && <p className="q">{hole.question}</p>}

@@ -114,11 +114,54 @@ function uniqueSlug(base: string, taken: Set<string>): string {
 
 const DATE_RE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
 
+const MONTHS: Record<string, number> = {
+  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5, jun: 6, june: 6,
+  jul: 7, july: 7, aug: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10,
+  nov: 11, november: 11, dec: 12, december: 12,
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+function daysIn(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+function build(year: number, month?: number, day?: number): string | null {
+  if (year < 1 || year > 9999) return null;
+  if (month === undefined) return String(year).padStart(4, "0");
+  if (month < 1 || month > 12) return null;
+  if (day === undefined) return `${String(year).padStart(4, "0")}-${pad(month)}`;
+  if (day < 1 || day > daysIn(year, month)) return null;
+  return `${String(year).padStart(4, "0")}-${pad(month)}-${pad(day)}`;
+}
+
+/**
+ * Turn the way people write dates into 1961, 1961-01 or 1961-01-17.
+ * Takes "1961", "January 1961", "Jan 17, 1961", "17 January 1961",
+ * "1/1961" and "1961-01-17". Day-first or month-first numbers like 3/4/1961
+ * are refused, because they're ambiguous.
+ */
+export function parseLooseDate(text: string): string | null {
+  const t = text.trim().toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g, "$1").replace(/[.,]/g, " ").replace(/\s+/g, " ").trim();
+  if (DATE_RE.test(t)) return t;
+  let m: RegExpMatchArray | null;
+  // 1961-1-7 or 1961/01/07
+  if ((m = t.match(/^(\d{4})[-/](\d{1,2})(?:[-/](\d{1,2}))?$/))) return build(+m[1]!, +m[2]!, m[3] ? +m[3] : undefined);
+  // 1/1961 or 01-1961
+  if ((m = t.match(/^(\d{1,2})[-/](\d{4})$/))) return build(+m[2]!, +m[1]!);
+  // January 1961, Jan 17 1961
+  if ((m = t.match(/^([a-z]+) (?:(\d{1,2}) )?(\d{4})$/)) && MONTHS[m[1]!]) return build(+m[3]!, MONTHS[m[1]!], m[2] ? +m[2] : undefined);
+  // 17 January 1961
+  if ((m = t.match(/^(\d{1,2}) ([a-z]+) (\d{4})$/)) && MONTHS[m[2]!]) return build(+m[3]!, MONTHS[m[2]!], +m[1]!);
+  return null;
+}
+
 export function normalizeDate(value: unknown): string {
-  const v = clean(value, 10, "date");
+  const v = clean(value, 40, "date");
   if (!v) return "";
-  if (!DATE_RE.test(v)) throw new InputError("Use a date like 1961, 1961-01 or 1961-01-17", "date");
-  return v;
+  const d = parseLooseDate(v);
+  if (!d) throw new InputError("Write the date like 1961, March 1961 or 17 March 1961", "date");
+  return d;
 }
 
 export function normalizeUrl(value: unknown): string {
@@ -415,7 +458,7 @@ function buildSource(input: Record<string, unknown>, id: string, addedAt: string
     addedAt,
   };
   if (!step.title && !step.who && !step.where && !step.url) {
-    throw new InputError("Say where this came from: a title, who said it, where it appeared or a link", "title");
+    throw new InputError("Add who said it, a title or a link, so readers know where it came from", "title");
   }
   return step;
 }
@@ -554,5 +597,39 @@ export function branchStats(store: Store, hole: Hole): BranchStats {
     sources,
     years: years.length ? [years[0]!, years[years.length - 1]!] : null,
   };
+}
+
+export interface SetupProgress {
+  hasHole: boolean;
+  hasSource: boolean;
+  hasNote: boolean;
+  hasWelcome: boolean;
+  /** The first three steps are what make a hub readable. */
+  done: boolean;
+  /** Where the next source or note should go: the first rabbit hole that has a path, or the first one at all. */
+  target: Hole | undefined;
+}
+
+/** How far a new hub has got, for the getting-started guide. */
+export function setupProgress(store: Store, hub: Hub): SetupProgress {
+  const all = allHolesOf(store, hub);
+  const steps = all.flatMap((h) => h.steps);
+  const hasHole = all.length > 0;
+  const hasSource = steps.some((s) => s.kind === "source");
+  const hasNote = steps.some((s) => s.kind === "note");
+  const leaf = all.find((h) => h.steps.length > 0) ?? all.find((h) => childrenOf(store, h).length === 0) ?? all[0];
+  return {
+    hasHole,
+    hasSource,
+    hasNote,
+    hasWelcome: Boolean(hub.tagline || hub.intro),
+    done: hasHole && hasSource && hasNote,
+    target: leaf,
+  };
+}
+
+/** The first rabbit hole, in reading order at any depth, that has something to read. */
+export function firstReadable(store: Store, hub: Hub): Hole | undefined {
+  return allHolesOf(store, hub).find((h) => h.steps.length > 0);
 }
 

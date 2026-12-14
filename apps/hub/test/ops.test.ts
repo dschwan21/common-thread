@@ -16,6 +16,9 @@ import {
   moveHole,
   moveStep,
   normalizeStore,
+  firstReadable,
+  setupProgress,
+  parseLooseDate,
   siblingsOf,
   slugify,
   updateStep,
@@ -90,7 +93,7 @@ describe("the app never invents source text", () => {
   it("refuses a source with no origin at all", () => {
     const { store, e, holeId } = setup();
     expect(() => addStep(store, holeId, { kind: "source", quote: "Words from nowhere." }, undefined, e)).toThrow(
-      /where this came from/,
+      /where it came from/,
     );
   });
 
@@ -104,7 +107,8 @@ describe("the app never invents source text", () => {
 
   it("checks dates and links instead of guessing", () => {
     const { store, e, holeId } = setup();
-    expect(() => addStep(store, holeId, src("x", { date: "Jan 17 1961" }), undefined, e)).toThrow(/date/);
+    expect(() => addStep(store, holeId, src("x", { date: "3/4/1961" }), undefined, e)).toThrow(/date/);
+    expect(() => addStep(store, holeId, src("x", { date: "February 30 1961" }), undefined, e)).toThrow(/date/);
     expect(() => addStep(store, holeId, src("x", { url: "javascript:alert(1)" }), undefined, e)).toThrow(/http/);
     expect(() => addStep(store, holeId, src("x", { url: "example.com" }), undefined, e)).toThrow(/http/);
     const ok = addStep(store, holeId, src("x", { date: "1961-01", url: "https://example.org/a" }), undefined, e);
@@ -284,5 +288,64 @@ describe("rabbit holes inside rabbit holes", () => {
     const fixed = normalizeStore(old);
     expect(fixed.holes[0]).toMatchObject({ id: holeId, parentId: null, childOrder: [] });
     expect(holesOf(fixed, fixed.hubs.find((h: { id: string }) => h.id === hubId)!).map((h) => h.id)).toEqual([holeId]);
+  });
+});
+
+describe("dates are written the way people write them", () => {
+  it.each([
+    ["1961", "1961"],
+    ["2018", "2018"],
+    ["March 2018", "2018-03"],
+    ["mar 2018", "2018-03"],
+    ["Jan 17, 1961", "1961-01-17"],
+    ["January 17th, 1961", "1961-01-17"],
+    ["17 January 1961", "1961-01-17"],
+    ["3/2018", "2018-03"],
+    ["1961-01-17", "1961-01-17"],
+    ["1961/1/7", "1961-01-07"],
+    ["Sept. 12, 1962", "1962-09-12"],
+  ])("reads %s as %s", (input, out) => {
+    expect(parseLooseDate(input)).toBe(out);
+  });
+
+  it.each(["3/4/1961", "yesterday", "February 30 1961", "13/1961", "Smarch 1961"])("refuses %s", (input) => {
+    expect(parseLooseDate(input)).toBeNull();
+  });
+});
+
+describe("getting a new hub started", () => {
+  it("tracks the three steps and points at the right rabbit hole", () => {
+    const store = emptyStore();
+    const e = env();
+    const hub = createHub(store, { name: "New person" }, e);
+    let p = setupProgress(store, hub);
+    expect(p).toMatchObject({ hasHole: false, hasSource: false, hasNote: false, hasWelcome: false, done: false });
+    expect(p.target).toBeUndefined();
+
+    const econ = createHole(store, hub.id, { title: "Econ policies" }, e);
+    const rent = createHole(store, hub.id, { title: "Rent control", parentId: econ.id }, e);
+    p = setupProgress(store, hub);
+    expect(p.hasHole).toBe(true);
+    // A category with rabbit holes inside isn't where the first source goes.
+    expect(p.target?.id).toBe(rent.id);
+
+    addStep(store, rent.id, src("Words."), undefined, e);
+    addStep(store, rent.id, note("Why."), undefined, e);
+    p = setupProgress(store, hub);
+    expect(p.done).toBe(true);
+  });
+
+  it("starts readers at the first thing there is to read, however deep", () => {
+    const store = emptyStore();
+    const e = env();
+    const hub = createHub(store, { name: "Reader" }, e);
+    const econ = createHole(store, hub.id, { title: "Econ policies" }, e);
+    createHole(store, hub.id, { title: "Price control", parentId: econ.id }, e);
+    const tariffs = createHole(store, hub.id, { title: "Tariffs", parentId: econ.id }, e);
+    const film = createHole(store, hub.id, { title: "Film" }, e);
+    expect(firstReadable(store, hub)).toBeUndefined();
+    addStep(store, film.id, src("Later."), undefined, e);
+    addStep(store, tariffs.id, src("Earlier in the owner's order."), undefined, e);
+    expect(firstReadable(store, hub)?.id).toBe(tariffs.id);
   });
 });

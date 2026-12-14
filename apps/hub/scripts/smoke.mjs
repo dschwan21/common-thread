@@ -25,6 +25,15 @@ const order = (html, needles) => needles.map((n) => html.indexOf(n));
 
 const stamp = Date.now().toString(36);
 const hub = await act({ action: "createHub", hub: { name: `Smoke Test ${stamp}`, tagline: "Built by the smoke test" } });
+
+// A brand-new hub tells you what to do first, and hides what doesn't apply yet.
+const fresh = await get(`/${hub.slug}?edit=1`);
+assert.match(fresh, /Set up your hub · 0 of 3 done/);
+assert.match(fresh, /Open your first rabbit hole/);
+assert.ok(!fresh.includes('class="searchbox"'), "no search box on an empty hub");
+const freshVisitor = await get(`/${hub.slug}`);
+assert.match(freshVisitor, /Set up your hub/);
+console.log("ok  a new hub shows a getting-started guide");
 const hole = await act({
   action: "createHole",
   hubId: hub.id,
@@ -77,6 +86,12 @@ await assert.rejects(
 );
 console.log("ok  a source with no quote is refused");
 
+// Loose dates are understood.
+const dated = await act({ action: "addStep", holeId: hole.id, step: { kind: "source", quote: "DATED", who: "Someone", date: "March 2018" } });
+assert.equal(dated.date, "2018-03");
+await act({ action: "deleteStep", holeId: hole.id, stepId: dated.id });
+console.log("ok  a date like March 2018 is accepted");
+
 // Rabbit holes inside rabbit holes.
 const econ = await act({ action: "createHole", hubId: hub.id, hole: { title: "Econ policies", question: "What happens when governments set prices?" } });
 const rent = await act({ action: "createHole", hubId: hub.id, hole: { title: "Rent control", parentId: econ.id } });
@@ -103,12 +118,28 @@ assert.deepEqual([...crumbOrder].sort((a, b) => a - b), crumbOrder, "breadcrumbs
 assert.match(steelPage, /Back to Tariffs/);
 const hubAgain = await get(`/${hub.slug}`);
 assert.match(hubAgain, /2 rabbit holes inside/);
+assert.match(hubAgain, /class="room /, "a rabbit hole with others inside shows as a room");
+assert.ok(hubAgain.includes(`href="/${hub.slug}/${rent.slug}"`), "the room shows doors to what's inside it");
 assert.ok(!hubAgain.includes(`href="/${hub.slug}/${steel.slug}"`), "nested holes don't appear as hub doors");
 const deep = await get(`/${hub.slug}?q=steel`);
 assert.match(deep, /<mark>steel<\/mark>/);
 assert.match(deep, /Econ policies › Tariffs › Steel 2002/);
 await assert.rejects(act({ action: "deleteHole", holeId: econ.id }), /inside this one first/);
 console.log("ok  rabbit holes nest, link back up, and search reaches every level");
+
+// With a category first, Start here goes to something readable inside it.
+const hub2 = await act({ action: "createHub", hub: { name: `Smoke Cat ${stamp}` } });
+const cat = await act({ action: "createHole", hubId: hub2.id, hole: { title: "Econ policies" } });
+const leaf = await act({ action: "createHole", hubId: hub2.id, hole: { title: "Rent control", parentId: cat.id } });
+await act({ action: "addStep", holeId: leaf.id, step: { kind: "source", quote: "LEAF-QUOTE", who: "Someone" } });
+await act({ action: "addStep", holeId: leaf.id, step: { kind: "note", text: "LEAF-NOTE" } });
+const catHub = await get(`/${hub2.slug}`);
+const startCard = catHub.slice(catHub.indexOf('class="start '), catHub.indexOf("</a>", catHub.indexOf('class="start ')));
+assert.ok(startCard.includes(`href="/${hub2.slug}/${leaf.slug}"`), "Start here opens the readable rabbit hole");
+assert.match(startCard, /inside Econ policies/);
+assert.ok(!catHub.includes("Set up your hub"), "the guide goes away once the hub is readable");
+await act({ action: "deleteHub", hubId: hub2.id });
+console.log("ok  Start here skips a category and opens something to read");
 
 // Leave nothing behind.
 await act({ action: "deleteHub", hubId: hub.id });

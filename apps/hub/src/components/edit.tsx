@@ -143,18 +143,21 @@ export function NewHole({
   hubId,
   hubSlug,
   parent,
+  startOpen,
 }: {
   hubId: string;
   hubSlug: string;
   /** Create the new rabbit hole inside this one. */
   parent?: { id: string; title: string };
+  /** Start with the form showing, for a hub that has no rabbit holes yet. */
+  startOpen?: boolean;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(startOpen));
   const { run, busy, error } = useAction();
   if (!open)
     return (
-      <button className="door add" onClick={() => setOpen(true)}>
+      <button className="door add" id={parent ? undefined : "new-hole"} onClick={() => setOpen(true)}>
         <span className="label" style={{ color: "var(--voice-ink)" }}>
           <Icon name="plus" size={14} /> {parent ? "Add a rabbit hole inside this one" : "New rabbit hole"}
         </span>
@@ -178,7 +181,7 @@ export function NewHole({
     );
   }
   return (
-    <form className="form" onSubmit={submit}>
+    <form className="form" onSubmit={submit} id={parent ? undefined : "new-hole"}>
       <h3>{parent ? `New rabbit hole inside “${parent.title}”` : "New rabbit hole"}</h3>
       <label>
         Title
@@ -334,59 +337,62 @@ function SourceForm({
     for (const k of fields) step[k] = val(f, k);
     onSubmit(step);
   }
-  const hasCtx = Boolean(initial?.contextBefore || initial?.contextAfter);
+  const hasMore = Boolean(
+    initial?.contextBefore || initial?.contextAfter || initial?.where || initial?.locator || (initial && initial.type !== "other"),
+  );
   return (
     <form className="form" onSubmit={submit}>
       <h3>{initial ? "Edit source" : "Add a source"}</h3>
       <label>
         The exact words
-        <small>Paste them from the original. Common Thread shows them as-is and never writes source text for you.</small>
+        <small>Paste them from the original. They're shown exactly as you paste them.</small>
         <textarea className="reading" name="quote" rows={4} required defaultValue={initial?.quote} maxLength={4000} autoFocus />
       </label>
       <div className="grid2">
         <label>
-          Title of the work
-          <input name="title" defaultValue={initial?.title} maxLength={160} placeholder="Farewell Address" />
-        </label>
-        <label>
-          Kind
-          <select name="type" defaultValue={initial?.type ?? "article"}>
-            {SOURCE_TYPES.map((t: SourceType) => (
-              <option key={t} value={t}>
-                {SOURCE_TYPE_LABELS[t]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className="grid3">
-        <label>
           Who said or wrote it
-          <input name="who" defaultValue={initial?.who} maxLength={200} />
+          <input name="who" defaultValue={initial?.who} maxLength={200} placeholder="Dwight D. Eisenhower" />
         </label>
         <label>
-          Where it appeared
-          <input name="where" defaultValue={initial?.where} maxLength={200} />
-        </label>
-        <label>
-          Page, time or section
-          <input name="locator" defaultValue={initial?.locator} maxLength={200} placeholder="p. 112 · 04:12 · ¶ 7" />
+          When <small>(optional)</small>
+          <input name="date" defaultValue={initial?.date} maxLength={40} placeholder="1961, March 1961 or 17 Jan 1961" />
         </label>
       </div>
       <div className="grid2">
         <label>
-          Date <small>(1961, 1961-01 or 1961-01-17)</small>
-          <input name="date" defaultValue={initial?.date} maxLength={10} pattern="\d{4}(-\d{2}(-\d{2})?)?" />
+          Title <small>(optional)</small>
+          <input name="title" defaultValue={initial?.title} maxLength={160} placeholder="Farewell Address" />
         </label>
         <label>
           Link to the original <small>(optional)</small>
           <input name="url" type="url" defaultValue={initial?.url} maxLength={2000} placeholder="https://" />
         </label>
       </div>
-      <details open={hasCtx}>
+      <p className="hint">Only the words and one of who, title or link are needed. Everything else can wait.</p>
+      <details open={hasMore}>
         <summary className="hint" style={{ cursor: "pointer" }}>
-          Add the words around it, so readers can check the context (optional)
+          More details: kind of source, where it appeared, page or time, and the words around it
         </summary>
+        <div className="grid3" style={{ marginTop: 10 }}>
+          <label>
+            Kind
+            <select name="type" defaultValue={initial?.type ?? "other"}>
+              {SOURCE_TYPES.map((t: SourceType) => (
+                <option key={t} value={t}>
+                  {t === "other" ? "Not sure / other" : SOURCE_TYPE_LABELS[t]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Where it appeared
+            <input name="where" defaultValue={initial?.where} maxLength={200} placeholder="New York Times" />
+          </label>
+          <label>
+            Page, time or section
+            <input name="locator" defaultValue={initial?.locator} maxLength={200} placeholder="p. 112 · 04:12 · ¶ 7" />
+          </label>
+        </div>
         <div className="grid2" style={{ marginTop: 10 }}>
           <label>
             Just before
