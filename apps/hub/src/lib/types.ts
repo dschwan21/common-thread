@@ -85,6 +85,10 @@ export interface Hole {
   question: string;
   color: HoleColor;
   steps: Step[];
+  /** The rabbit hole this one sits inside, or null for one that opens off the hub. */
+  parentId: string | null;
+  /** Rabbit holes inside this one, in the owner's order. */
+  childOrder: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -98,7 +102,7 @@ export interface Hub {
   tagline: string;
   /** A short welcome in their own voice. */
   intro: string;
-  /** Rabbit hole ids, in the order the owner wants them shown. The first is "Start here". */
+  /** Ids of the rabbit holes that open off the hub, in the owner's order. The first is "Start here". */
   holeOrder: string[];
   /** True for the bundled example hub, so the UI can label it as one. */
   example: boolean;
@@ -122,6 +126,8 @@ export interface HubInput {
 
 export interface HoleInput {
   title: string;
+  /** Put the new rabbit hole inside this one. Only used when creating. */
+  parentId?: string | null;
   question?: string;
   color?: HoleColor;
 }

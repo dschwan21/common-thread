@@ -147,6 +147,8 @@
           "addedAt": "2026-12-11T18:47:30.109Z"
         }
       ],
+      "parentId": null,
+      "childOrder": [],
       "createdAt": "2026-12-11T18:47:30.038Z",
       "updatedAt": "2026-12-11T18:47:30.109Z"
     },
@@ -264,6 +266,8 @@
           "addedAt": "2026-12-11T18:47:30.155Z"
         }
       ],
+      "parentId": null,
+      "childOrder": [],
       "createdAt": "2026-12-11T18:47:30.113Z",
       "updatedAt": "2026-12-11T18:47:30.155Z"
     },
@@ -354,6 +358,8 @@
           "addedAt": "2026-12-11T18:47:30.187Z"
         }
       ],
+      "parentId": null,
+      "childOrder": [],
       "createdAt": "2026-12-11T18:47:30.160Z",
       "updatedAt": "2026-12-11T18:47:30.187Z"
     }

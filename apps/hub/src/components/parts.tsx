@@ -44,26 +44,70 @@ export function Beads({ hole, max = 18 }: { hole: Hole; max?: number }) {
 
 export function holeMeta(hole: Hole): string {
   const st = holeStats(hole);
-  const parts = [plural(st.sources, "source"), plural(st.notes, "note")];
+  const parts = [plural(st.sources, "source")];
+  if (st.notes) parts.push(plural(st.notes, "note"));
   if (st.years) parts.push(st.years[0] === st.years[1] ? st.years[0] : `${st.years[0]}–${st.years[1]}`);
   return parts.join(" · ");
 }
 
-export function Door({ hub, hole, index, edit }: { hub: Hub; hole: Hole; index: number; edit?: boolean }) {
+export function Door({
+  hub,
+  hole,
+  index,
+  edit,
+  inside = [],
+}: {
+  hub: Hub;
+  hole: Hole;
+  index: number;
+  edit?: boolean;
+  /** Titles of the rabbit holes directly inside this one. */
+  inside?: string[];
+}) {
   const st = holeStats(hole);
+  const empty = !hole.steps.length && !inside.length;
   return (
-    <Link className={`door c-${hole.color}${hole.steps.length ? "" : " empty"}`} href={`/${hub.slug}/${hole.slug}${edit ? "?edit=1" : ""}`}>
+    <Link className={`door c-${hole.color}${empty ? " empty" : ""}`} href={`/${hub.slug}/${hole.slug}${edit ? "?edit=1" : ""}`}>
       <span className="label">
         <Icon name="door" size={14} /> Rabbit hole {index + 1}
       </span>
       <h3>{hole.title}</h3>
       {hole.question && <p className="q">{hole.question}</p>}
-      <Beads hole={hole} />
+      {hole.steps.length > 0 && <Beads hole={hole} />}
+      {inside.length > 0 && (
+        <div className="inside">
+          <span className="mono">{plural(inside.length, "rabbit hole")} inside</span>
+          <span className="inside-list">
+            {inside.slice(0, 4).map((t, i) => (
+              <span key={i}>{t}</span>
+            ))}
+            {inside.length > 4 && <span>and {inside.length - 4} more</span>}
+          </span>
+        </div>
+      )}
       <div className="meta mono">
-        <span>{hole.steps.length ? holeMeta(hole) : "Empty so far"}</span>
-        <span>{st.minutes} min</span>
+        <span>{hole.steps.length ? holeMeta(hole) : inside.length ? "" : "Empty so far"}</span>
+        {hole.steps.length > 0 && <span>{st.minutes} min</span>}
       </div>
     </Link>
+  );
+}
+
+/** Links back up the chain: the hub, then each rabbit hole above this one. */
+export function Crumbs({ hub, chain, edit }: { hub: Hub; chain: Hole[]; edit?: boolean }) {
+  const q = edit ? "?edit=1" : "";
+  return (
+    <nav className="crumbs mono" aria-label="Where you are">
+      <Link href={`/${hub.slug}${q}`}>{possessive(hub.name)} hub</Link>
+      {chain.map((h) => (
+        <span key={h.id} style={{ display: "contents" }}>
+          <span className="sep" aria-hidden="true">
+            ›
+          </span>
+          <Link href={`/${hub.slug}/${h.slug}${q}`}>{h.title}</Link>
+        </span>
+      ))}
+    </nav>
   );
 }
 

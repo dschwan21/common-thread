@@ -6,6 +6,8 @@
  *   - the hub shows a door for the new rabbit hole
  *   - search finds the author's own words, and only those
  *   - a source with no quote is refused
+ *   - rabbit holes nest: a parent shows doors to the ones inside it, each one
+ *     links back up the chain, and search reaches sources at any depth
  *
  *   node scripts/smoke.mjs http://localhost:3100
  */
@@ -74,6 +76,39 @@ await assert.rejects(
   /exact words/,
 );
 console.log("ok  a source with no quote is refused");
+
+// Rabbit holes inside rabbit holes.
+const econ = await act({ action: "createHole", hubId: hub.id, hole: { title: "Econ policies", question: "What happens when governments set prices?" } });
+const rent = await act({ action: "createHole", hubId: hub.id, hole: { title: "Rent control", parentId: econ.id } });
+const tariffs = await act({ action: "createHole", hubId: hub.id, hole: { title: "Tariffs", parentId: econ.id } });
+const steel = await act({ action: "createHole", hubId: hub.id, hole: { title: "Steel 2002", parentId: tariffs.id } });
+await act({
+  action: "addStep",
+  holeId: steel.id,
+  step: { kind: "source", quote: "DEEP-QUOTE on imported steel.", title: "Proclamation", date: "2002" },
+});
+await act({ action: "addStep", holeId: rent.id, step: { kind: "source", quote: "RENT-QUOTE frozen rents.", who: "Someone" } });
+
+const econPage = await get(`/${hub.slug}/${econ.slug}`);
+assert.match(econPage, /Rabbit holes inside/);
+assert.ok(econPage.includes(`href="/${hub.slug}/${rent.slug}"`), "parent links to Rent control");
+assert.ok(econPage.includes(`href="/${hub.slug}/${tariffs.slug}"`), "parent links to Tariffs");
+assert.match(econPage, /Steel 2002/, "a child's door names what's inside it");
+const steelPage = await get(`/${hub.slug}/${steel.slug}`);
+assert.match(steelPage, /DEEP-QUOTE/);
+const crumbs = steelPage.slice(steelPage.indexOf('class="crumbs'), steelPage.indexOf("</nav>", steelPage.indexOf('class="crumbs')));
+const crumbOrder = order(crumbs, [`href="/${hub.slug}"`, `href="/${hub.slug}/${econ.slug}"`, `href="/${hub.slug}/${tariffs.slug}"`]);
+assert.ok(crumbOrder.every((p) => p >= 0), `breadcrumbs link every level: ${crumbOrder}`);
+assert.deepEqual([...crumbOrder].sort((a, b) => a - b), crumbOrder, "breadcrumbs run hub, parent, grandparent");
+assert.match(steelPage, /Back to Tariffs/);
+const hubAgain = await get(`/${hub.slug}`);
+assert.match(hubAgain, /2 rabbit holes inside/);
+assert.ok(!hubAgain.includes(`href="/${hub.slug}/${steel.slug}"`), "nested holes don't appear as hub doors");
+const deep = await get(`/${hub.slug}?q=steel`);
+assert.match(deep, /<mark>steel<\/mark>/);
+assert.match(deep, /Econ policies › Tariffs › Steel 2002/);
+await assert.rejects(act({ action: "deleteHole", holeId: econ.id }), /inside this one first/);
+console.log("ok  rabbit holes nest, link back up, and search reaches every level");
 
 // Leave nothing behind.
 await act({ action: "deleteHub", hubId: hub.id });

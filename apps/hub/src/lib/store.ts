@@ -1,7 +1,7 @@
 import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { emptyStore } from "./ops";
+import { emptyStore, normalizeStore } from "./ops";
 import type { Store } from "./types";
 
 /**
@@ -32,10 +32,10 @@ export async function loadStore(): Promise<Store> {
     if (parsed.version !== 1 || !Array.isArray(parsed.hubs) || !Array.isArray(parsed.holes)) {
       throw new Error(`Unreadable store at ${DATA_FILE}`);
     }
-    return parsed;
+    return normalizeStore(parsed);
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-      const seed = await readSeed();
+      const seed = normalizeStore(await readSeed());
       await saveStore(seed);
       return seed;
     }

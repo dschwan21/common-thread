@@ -1,4 +1,4 @@
-import { holesOf } from "./ops";
+import { allHolesOf } from "./ops";
 import type { Hole, Hub, Step, Store } from "./types";
 
 /**
@@ -119,7 +119,7 @@ export function searchHub(store: Store, hub: Hub, query: string, limit = 30): Se
     hits.push({ hole, step, stepIndex, field: best.field, segments: highlight(best.text, re), score });
   };
 
-  for (const hole of holesOf(store, hub)) {
+  for (const hole of allHolesOf(store, hub)) {
     consider(hole, null, -1, [
       ["title", hole.title, 3],
       ["question", hole.question, 2],

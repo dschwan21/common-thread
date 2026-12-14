@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
-import { Avatar, Door, NoteVoice, SourceSheet, Updated, holeMeta } from "@/components/parts";
-import { HoleSettings, InsertPoint, StepTools } from "@/components/edit";
+import { Avatar, Crumbs, Door, NoteVoice, SourceSheet, Updated, holeMeta } from "@/components/parts";
+import { HoleOrderTools, HoleSettings, InsertPoint, NewHole, StepTools } from "@/components/edit";
 import { TrailProgress } from "@/components/TrailProgress";
 import { possessive } from "@/lib/format";
-import { getHoleBySlug, getHubBySlug, holeStats, holesOf } from "@/lib/ops";
+import { ancestorsOf, childrenOf, getHoleBySlug, getHubBySlug, holeStats, siblingsOf } from "@/lib/ops";
 import { loadStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -26,32 +26,44 @@ export default async function HolePage({ params, searchParams }: Props) {
   const hole = getHoleBySlug(store, hub, params.hole);
   if (!hole) notFound();
   const edit = searchParams.edit === "1";
-  const holes = holesOf(store, hub);
+  const q = edit ? "?edit=1" : "";
+  const chain = ancestorsOf(store, hole);
+  const parent = chain[chain.length - 1];
+  const holes = siblingsOf(store, hole);
   const index = holes.findIndex((h) => h.id === hole.id);
-  const others = holes.filter((h) => h.id !== hole.id && h.steps.length > 0);
+  const children = childrenOf(store, hole);
+  const insideOf = (h: typeof hole) => childrenOf(store, h).map((c) => c.title);
+  const hasContent = (h: typeof hole) => h.steps.length > 0 || childrenOf(store, h).length > 0;
+  const others = holes.filter((h) => h.id !== hole.id && hasContent(h));
   // The next door in the owner's order comes first, then the rest.
   const nextDoors = [...others.filter((h) => holes.indexOf(h) > index), ...others.filter((h) => holes.indexOf(h) < index)].slice(0, 3);
   const st = holeStats(hole);
-  const hubHref = `/${hub.slug}${edit ? "?edit=1" : ""}`;
+  const upHref = parent ? `/${hub.slug}/${parent.slug}${q}` : `/${hub.slug}${q}`;
+  const upName = parent ? parent.title : `${possessive(hub.name)} hub`;
+  const editHref = `/${hub.slug}/${hole.slug}?edit=1`;
   let n = 0;
 
   return (
     <div className={`c-${hole.color}`}>
       <header className="trail">
         <div className="narrow trail-in">
-          <Link className="back" href={hubHref}>
+          <Link className="back" href={upHref}>
             <Icon name="arrowLeft" />
-            <Avatar name={hub.name} size="sm" />
-            <span>{possessive(hub.name)} hub</span>
+            {!parent && <Avatar name={hub.name} size="sm" />}
+            <span>{upName}</span>
           </Link>
           <span className="here">{hole.title}</span>
-          <TrailProgress total={st.sources} />
+          {st.sources > 0 ? (
+            <TrailProgress total={st.sources} />
+          ) : (
+            <span className="pos mono">{children.length === 1 ? "1 rabbit hole" : `${children.length} rabbit holes`} inside</span>
+          )}
         </div>
       </header>
       {edit && (
         <div className="editing-bar">
           <div className="narrow">
-            <span>Editing this rabbit hole. Add sources and notes anywhere on the path.</span>
+            <span>Editing this rabbit hole. Add sources and notes anywhere on the path, or rabbit holes inside it.</span>
             <Link className="btn small primary" href={`/${hub.slug}/${hole.slug}`}>
               Done editing
             </Link>
@@ -61,28 +73,66 @@ export default async function HolePage({ params, searchParams }: Props) {
 
       <main className="narrow">
         <header className="hole-head">
+          <Crumbs hub={hub} chain={chain} edit={edit} />
           <span className="label">
-            <i /> Rabbit hole {index + 1} of {holes.length} · {possessive(hub.name)} hub
+            <i /> Rabbit hole {index + 1} of {holes.length}
+            {parent ? ` inside ${parent.title}` : ""}
           </span>
           <h1>{hole.title}</h1>
           {hole.question && <p className="q">{hole.question}</p>}
           <div className="meta mono">
-            <span>{holeMeta(hole)}</span>
-            <span>About {st.minutes} min to read</span>
+            {hole.steps.length > 0 && <span>{holeMeta(hole)}</span>}
+            {children.length > 0 && <span>{children.length === 1 ? "1 rabbit hole" : `${children.length} rabbit holes`} inside</span>}
+            {hole.steps.length > 0 && <span>About {st.minutes} min to read</span>}
             <Updated iso={hole.updatedAt} />
             {!edit && (
-              <Link href={`/${hub.slug}/${hole.slug}?edit=1`} style={{ marginLeft: "auto" }}>
+              <Link href={editHref} style={{ marginLeft: "auto" }}>
                 Edit
               </Link>
             )}
           </div>
-          {edit && <HoleSettings hole={hole} hubSlug={hub.slug} />}
+          {edit && (
+            <HoleSettings
+              hole={hole}
+              hubSlug={hub.slug}
+              backHref={parent ? `/${hub.slug}/${parent.slug}?edit=1` : `/${hub.slug}?edit=1`}
+              hasInside={children.length > 0}
+            />
+          )}
         </header>
 
-        {hole.steps.length === 0 && !edit && (
+        {(children.length > 0 || edit) && (
+          <section className="inside-section" aria-label="Rabbit holes inside this one">
+            <div className="section-h">
+              <h2>Rabbit holes inside</h2>
+              {!edit && <span className="mono muted">Pick one to go deeper</span>}
+            </div>
+            <div className="doors">
+              {children.map((h, i) =>
+                edit ? (
+                  <div key={h.id}>
+                    <Door hub={hub} hole={h} index={i} inside={insideOf(h)} edit />
+                    <HoleOrderTools holeId={h.id} index={i} count={children.length} topLevel={false} />
+                  </div>
+                ) : (
+                  <Door key={h.id} hub={hub} hole={h} index={i} inside={insideOf(h)} />
+                ),
+              )}
+              {edit && <NewHole hubId={hub.id} hubSlug={hub.slug} parent={{ id: hole.id, title: hole.title }} />}
+            </div>
+          </section>
+        )}
+
+        {hole.steps.length === 0 && children.length === 0 && !edit && (
           <div className="empty-path">
-            This rabbit hole is empty so far.{" "}
-            <Link href={`/${hub.slug}/${hole.slug}?edit=1`}>Add the first source</Link>
+            This rabbit hole is empty so far. <Link href={editHref}>Add the first source</Link>
+          </div>
+        )}
+
+        {(hole.steps.length > 0 || edit) && children.length > 0 && (
+          <div className="section-h path-h">
+            <h2>{edit ? "This rabbit hole’s own path" : "The path"}</h2>
+            {!edit && <span className="mono muted">Sources on {hole.title} as a whole</span>}
           </div>
         )}
 
@@ -127,23 +177,36 @@ export default async function HolePage({ params, searchParams }: Props) {
           })}
         </ol>
 
-        {!edit && hole.steps.length > 0 && (
+        {!edit && hole.steps.length === 0 && children.length > 0 && nextDoors.length === 0 && (
+          <div className="end-back" style={{ margin: "0 0 60px" }}>
+            <Link className="btn" href={upHref}>
+              <Icon name="arrowLeft" /> Back to {upName}
+            </Link>
+          </div>
+        )}
+
+        {!edit && (hole.steps.length > 0 || (children.length > 0 && nextDoors.length > 0)) && (
           <section className="end">
             <div>
-              <span className="label">End of this rabbit hole</span>
+              <span className="label">{hole.steps.length ? "End of this rabbit hole" : "That’s everything here"}</span>
               <h2>Where to next</h2>
             </div>
             {nextDoors.length > 0 && (
               <div className="doors">
                 {nextDoors.map((h) => (
-                  <Door key={h.id} hub={hub} hole={h} index={holes.indexOf(h)} />
+                  <Door key={h.id} hub={hub} hole={h} index={holes.indexOf(h)} inside={insideOf(h)} />
                 ))}
               </div>
             )}
-            <div>
-              <Link className="btn" href={`/${hub.slug}`}>
-                <Icon name="arrowLeft" /> Back to {possessive(hub.name)} hub
+            <div className="end-back">
+              <Link className="btn" href={upHref}>
+                <Icon name="arrowLeft" /> Back to {upName}
               </Link>
+              {parent && (
+                <Link className="btn ghost" href={`/${hub.slug}`}>
+                  {possessive(hub.name)} hub
+                </Link>
+              )}
             </div>
           </section>
         )}

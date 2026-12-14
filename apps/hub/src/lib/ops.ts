@@ -54,6 +54,19 @@ export function emptyStore(): Store {
   return { version: 1, hubs: [], holes: [] };
 }
 
+/**
+ * Bring a store saved by an older version up to date. Rabbit holes saved
+ * before nesting existed open off the hub and have nothing inside them.
+ * Safe to run more than once.
+ */
+export function normalizeStore(store: Store): Store {
+  for (const h of store.holes) {
+    if (h.parentId === undefined) h.parentId = null;
+    if (!Array.isArray(h.childOrder)) h.childOrder = [];
+  }
+  return store;
+}
+
 /* ---------- text helpers ---------- */
 
 const LIMITS = {
@@ -141,19 +154,85 @@ export function getHole(store: Store, holeId: string): Hole {
   return hole;
 }
 
-/** Holes of a hub in the owner's order. Unknown or missing ids are skipped. */
-export function holesOf(store: Store, hub: Hub): Hole[] {
-  const byId = new Map(store.holes.filter((h) => h.hubId === hub.id).map((h) => [h.id, h]));
-  const ordered: Hole[] = [];
-  for (const id of hub.holeOrder) {
+function ordered(holes: Hole[], order: string[]): Hole[] {
+  const byId = new Map(holes.map((h) => [h.id, h]));
+  const out: Hole[] = [];
+  for (const id of order) {
     const h = byId.get(id);
     if (h) {
-      ordered.push(h);
+      out.push(h);
       byId.delete(id);
     }
   }
-  // Anything not in holeOrder (shouldn't happen) goes last, oldest first.
-  return ordered.concat([...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
+  // Anything missing from the order (shouldn't happen) goes last, oldest first.
+  return out.concat([...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
+}
+
+/** The rabbit holes that open off the hub itself, in the owner's order. */
+export function holesOf(store: Store, hub: Hub): Hole[] {
+  return ordered(
+    store.holes.filter((h) => h.hubId === hub.id && !h.parentId),
+    hub.holeOrder,
+  );
+}
+
+/** The rabbit holes inside this one, in the owner's order. */
+export function childrenOf(store: Store, hole: Hole): Hole[] {
+  return ordered(
+    store.holes.filter((h) => h.parentId === hole.id),
+    hole.childOrder ?? [],
+  );
+}
+
+/** Every rabbit hole in the hub, each followed by the ones inside it. */
+export function allHolesOf(store: Store, hub: Hub): Hole[] {
+  const out: Hole[] = [];
+  const seen = new Set<string>();
+  const walk = (list: Hole[]) => {
+    for (const h of list) {
+      if (seen.has(h.id)) continue;
+      seen.add(h.id);
+      out.push(h);
+      walk(childrenOf(store, h));
+    }
+  };
+  walk(holesOf(store, hub));
+  return out;
+}
+
+/** The chain of rabbit holes above this one, outermost first. */
+export function ancestorsOf(store: Store, hole: Hole): Hole[] {
+  const chain: Hole[] = [];
+  const seen = new Set<string>([hole.id]);
+  let cur = hole.parentId ? store.holes.find((h) => h.id === hole.parentId) : undefined;
+  while (cur && !seen.has(cur.id)) {
+    chain.unshift(cur);
+    seen.add(cur.id);
+    cur = cur.parentId ? store.holes.find((h) => h.id === cur!.parentId) : undefined;
+  }
+  return chain;
+}
+
+/** The rabbit holes at the same level as this one, itself included, in order. */
+export function siblingsOf(store: Store, hole: Hole): Hole[] {
+  const parent = hole.parentId ? store.holes.find((h) => h.id === hole.parentId) : undefined;
+  if (parent) return childrenOf(store, parent);
+  const hub = getHub(store, hole.hubId);
+  return holesOf(store, hub);
+}
+
+/** This rabbit hole and everything inside it, at any depth. */
+export function subtreeOf(store: Store, hole: Hole): Hole[] {
+  const out: Hole[] = [];
+  const seen = new Set<string>();
+  const walk = (h: Hole) => {
+    if (seen.has(h.id)) return;
+    seen.add(h.id);
+    out.push(h);
+    for (const c of childrenOf(store, h)) walk(c);
+  };
+  walk(hole);
+  return out;
 }
 
 export function getHoleBySlug(store: Store, hub: Hub, slug: string): Hole | undefined {
@@ -202,8 +281,8 @@ export function deleteHub(store: Store, hubId: string): void {
 
 /* ---------- rabbit holes ---------- */
 
-function nextColor(store: Store, hub: Hub): HoleColor {
-  const used = holesOf(store, hub).map((h) => h.color);
+function nextColor(siblings: Hole[]): HoleColor {
+  const used = siblings.map((h) => h.color);
   for (const c of HOLE_COLORS) if (!used.includes(c)) return c;
   return HOLE_COLORS[used.length % HOLE_COLORS.length]!;
 }
@@ -217,6 +296,12 @@ export function createHole(store: Store, hubId: string, input: HoleInput, env: E
   const hub = getHub(store, hubId);
   const title = clean(input.title, LIMITS.title, "title");
   if (!title) throw new InputError("Give the rabbit hole a title", "title");
+  let parent: Hole | undefined;
+  if (input.parentId) {
+    parent = getHole(store, input.parentId);
+    if (parent.hubId !== hubId) throw new InputError("That rabbit hole belongs to another hub", "parentId");
+  }
+  const siblings = parent ? childrenOf(store, parent) : holesOf(store, hub);
   const now = env.now();
   const taken = new Set(store.holes.filter((h) => h.hubId === hubId).map((h) => h.slug));
   const hole: Hole = {
@@ -225,13 +310,20 @@ export function createHole(store: Store, hubId: string, input: HoleInput, env: E
     slug: uniqueSlug(slugify(title), taken),
     title,
     question: clean(input.question, LIMITS.question, "question"),
-    color: input.color ? checkColor(input.color) : nextColor(store, hub),
+    color: input.color ? checkColor(input.color) : nextColor(siblings),
     steps: [],
+    parentId: parent ? parent.id : null,
+    childOrder: [],
     createdAt: now,
     updatedAt: now,
   };
   store.holes.push(hole);
-  hub.holeOrder.push(hole.id);
+  if (parent) {
+    parent.childOrder = [...childrenOf(store, parent).filter((h) => h.id !== hole.id).map((h) => h.id), hole.id];
+    parent.updatedAt = now;
+  } else {
+    hub.holeOrder.push(hole.id);
+  }
   hub.updatedAt = now;
   return hole;
 }
@@ -254,11 +346,20 @@ export function updateHole(
   return hole;
 }
 
+/**
+ * Remove a rabbit hole. One that still has rabbit holes inside it is refused,
+ * so nobody loses a whole branch with one click.
+ */
 export function deleteHole(store: Store, holeId: string): void {
   const hole = getHole(store, holeId);
+  if (childrenOf(store, hole).length > 0) {
+    throw new InputError("Remove or empty the rabbit holes inside this one first", "holeId");
+  }
   store.holes = store.holes.filter((h) => h.id !== holeId);
   const hub = store.hubs.find((h) => h.id === hole.hubId);
   if (hub) hub.holeOrder = hub.holeOrder.filter((id) => id !== holeId);
+  const parent = hole.parentId ? store.holes.find((h) => h.id === hole.parentId) : undefined;
+  if (parent) parent.childOrder = parent.childOrder.filter((id) => id !== holeId);
 }
 
 function moveInArray<T>(arr: T[], from: number, to: number): void {
@@ -267,15 +368,22 @@ function moveInArray<T>(arr: T[], from: number, to: number): void {
   arr.splice(target, 0, item as T);
 }
 
-export function moveHole(store: Store, holeId: string, toIndex: number, env: Env = defaultEnv): Hub {
+/** Move a rabbit hole among the ones at its own level. */
+export function moveHole(store: Store, holeId: string, toIndex: number, env: Env = defaultEnv): Hole[] {
   const hole = getHole(store, holeId);
   const hub = getHub(store, hole.hubId);
-  // Normalize holeOrder to the visible order first.
-  hub.holeOrder = holesOf(store, hub).map((h) => h.id);
-  const from = hub.holeOrder.indexOf(holeId);
-  moveInArray(hub.holeOrder, from, toIndex);
+  const parent = hole.parentId ? store.holes.find((h) => h.id === hole.parentId) : undefined;
+  // Normalize the order to what's shown first.
+  const order = (parent ? childrenOf(store, parent) : holesOf(store, hub)).map((h) => h.id);
+  moveInArray(order, order.indexOf(holeId), Math.trunc(toIndex));
+  if (parent) {
+    parent.childOrder = order;
+    parent.updatedAt = env.now();
+  } else {
+    hub.holeOrder = order;
+  }
   hub.updatedAt = env.now();
-  return hub;
+  return siblingsOf(store, hole);
 }
 
 /* ---------- steps ---------- */
@@ -421,3 +529,30 @@ export function holeStats(hole: Hole): HoleStats {
     years: years.length ? [years[0]!, years[years.length - 1]!] : null,
   };
 }
+
+export interface BranchStats {
+  /** Rabbit holes inside, at any depth. */
+  inside: number;
+  /** Sources here and in every rabbit hole inside. */
+  sources: number;
+  years: [string, string] | null;
+}
+
+/** Totals for a rabbit hole and everything inside it. */
+export function branchStats(store: Store, hole: Hole): BranchStats {
+  const all = subtreeOf(store, hole);
+  let sources = 0;
+  const years: string[] = [];
+  for (const h of all) {
+    const st = holeStats(h);
+    sources += st.sources;
+    if (st.years) years.push(...st.years);
+  }
+  years.sort();
+  return {
+    inside: all.length - 1,
+    sources,
+    years: years.length ? [years[0]!, years[years.length - 1]!] : null,
+  };
+}
+

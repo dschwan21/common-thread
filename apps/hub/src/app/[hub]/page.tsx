@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { Avatar, Beads, Brand, Door, holeMeta } from "@/components/parts";
 import { HoleOrderTools, HubEditor, NewHole } from "@/components/edit";
-import { possessive } from "@/lib/format";
-import { getHubBySlug, holeStats, holesOf } from "@/lib/ops";
+import { plural, possessive } from "@/lib/format";
+import { allHolesOf, ancestorsOf, childrenOf, getHubBySlug, holeStats, holesOf } from "@/lib/ops";
 import { searchHub } from "@/lib/search";
 import { loadStore } from "@/lib/store";
 import type { Hole, Hub, SourceStep } from "@/lib/types";
@@ -19,8 +19,8 @@ export async function generateMetadata({ params }: Props) {
   return { title: hub ? `${possessive(hub.name)} hub · Common Thread` : "Common Thread" };
 }
 
-function StartHere({ hub, hole }: { hub: Hub; hole: Hole }) {
-  const preview = hole.steps.slice(0, 4);
+function StartHere({ hub, hole, inside }: { hub: Hub; hole: Hole; inside: Hole[] }) {
+  const preview = hole.steps.slice(0, inside.length ? 2 : 4);
   let n = 0;
   return (
     <Link className={`start c-${hole.color}`} href={`/${hub.slug}/${hole.slug}`}>
@@ -28,13 +28,25 @@ function StartHere({ hub, hole }: { hub: Hub; hole: Hole }) {
         <span className="label">Start here · Rabbit hole 1</span>
         <h2>{hole.title}</h2>
         {hole.question && <p className="q">{hole.question}</p>}
-        <Beads hole={hole} />
+        {hole.steps.length > 0 && <Beads hole={hole} />}
         <span className="go">
           Begin <Icon name="arrowRight" />
         </span>
       </div>
       <div className="start-r">
-        <span className="label">The path</span>
+        {inside.length > 0 && (
+          <>
+            <span className="label">Rabbit holes inside</span>
+            {inside.slice(0, 4).map((c) => (
+              <div className={`preview-step inner c-${c.color}`} key={c.id}>
+                <span className="dot" />
+                <span className="t">{c.title}</span>
+              </div>
+            ))}
+            {inside.length > 4 && <span className="preview-more">and {inside.length - 4} more</span>}
+          </>
+        )}
+        {preview.length > 0 && <span className="label">The path</span>}
         {preview.map((s) => {
           if (s.kind === "source") n++;
           return s.kind === "source" ? (
@@ -70,14 +82,16 @@ export default async function HubPage({ params, searchParams }: Props) {
   const edit = searchParams.edit === "1";
   const q = (searchParams.q ?? "").trim();
   const holes = holesOf(store, hub);
+  const everyHole = allHolesOf(store, hub);
+  const insideOf = (h: Hole) => childrenOf(store, h);
   const results = q ? searchHub(store, hub, q) : [];
-  const start = !edit ? holes.find((h) => h.steps.length > 0) : undefined;
+  const start = !edit ? holes.find((h) => h.steps.length > 0 || insideOf(h).length > 0) : undefined;
   const rest = start ? holes.filter((h) => h.id !== start.id) : holes;
-  const recent = holes
+  const recent = everyHole
     .flatMap((h) => h.steps.filter((s): s is SourceStep => s.kind === "source").map((s) => ({ s, h })))
     .sort((a, b) => b.s.addedAt.localeCompare(a.s.addedAt))
     .slice(0, 5);
-  const totalSources = holes.reduce((n, h) => n + holeStats(h).sources, 0);
+  const totalSources = everyHole.reduce((n, h) => n + holeStats(h).sources, 0);
 
   return (
     <>
@@ -132,7 +146,7 @@ export default async function HubPage({ params, searchParams }: Props) {
             <i className="k-note" /> <span><b>{possessive(hub.name)} notes</b> between them</span>
           </span>
           <span className="mono muted">
-            {holes.length} rabbit holes · {totalSources} sources
+            {plural(everyHole.length, "rabbit hole")} · {plural(totalSources, "source")}
           </span>
           <form className="searchbox" role="search" action={`/${hub.slug}`}>
             <Icon name="search" />
@@ -157,7 +171,7 @@ export default async function HubPage({ params, searchParams }: Props) {
                 return (
                   <Link key={i} className={`result c-${r.hole.color}`} href={href}>
                     <span className="where mono">
-                      <b>{r.hole.title}</b>
+                      <b>{[...ancestorsOf(store, r.hole), r.hole].map((h) => h.title).join(" › ")}</b>
                       <span>
                         {r.step
                           ? r.step.kind === "note"
@@ -176,8 +190,9 @@ export default async function HubPage({ params, searchParams }: Props) {
           </section>
         )}
 
-        {start && <StartHere hub={hub} hole={start} />}
+        {start && <StartHere hub={hub} hole={start} inside={insideOf(start)} />}
 
+        {(edit || rest.length > 0 || !start) && (
         <section className="section" style={{ borderTop: start ? undefined : 0 }}>
           <div className="section-h">
             <h2>{start ? "More rabbit holes" : "Rabbit holes"}</h2>
@@ -192,11 +207,11 @@ export default async function HubPage({ params, searchParams }: Props) {
               const index = holes.indexOf(h);
               return edit ? (
                 <div key={h.id}>
-                  <Door hub={hub} hole={h} index={index} edit />
+                  <Door hub={hub} hole={h} index={index} inside={insideOf(h).map((c) => c.title)} edit />
                   <HoleOrderTools holeId={h.id} index={index} count={holes.length} />
                 </div>
               ) : (
-                <Door key={h.id} hub={hub} hole={h} index={index} />
+                <Door key={h.id} hub={hub} hole={h} index={index} inside={insideOf(h).map((c) => c.title)} />
               );
             })}
             {edit && <NewHole hubId={hub.id} hubSlug={hub.slug} />}
@@ -205,6 +220,7 @@ export default async function HubPage({ params, searchParams }: Props) {
             )}
           </div>
         </section>
+        )}
 
         {recent.length > 0 && !edit && (
           <section className="section">

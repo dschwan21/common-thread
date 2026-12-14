@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   InputError,
   addStep,
+  allHolesOf,
+  ancestorsOf,
+  branchStats,
+  childrenOf,
   createHole,
   createHub,
   deleteHole,
@@ -11,6 +15,8 @@ import {
   holesOf,
   moveHole,
   moveStep,
+  normalizeStore,
+  siblingsOf,
   slugify,
   updateStep,
   type Env,
@@ -196,5 +202,87 @@ describe("search returns only what the author wrote", () => {
     expect(terms("the and of")).toEqual([]);
     expect(searchHub(store, store.hubs[0]!, "the")).toEqual([]);
     expect(searchHub(store, store.hubs[0]!, "zeppelin")).toEqual([]);
+  });
+});
+
+describe("rabbit holes inside rabbit holes", () => {
+  function build() {
+    const store = emptyStore();
+    const e = env();
+    const hub = createHub(store, { name: "Derek" }, e);
+    const econ = createHole(store, hub.id, { title: "Econ policies" }, e);
+    const other = createHole(store, hub.id, { title: "Film" }, e);
+    const price = createHole(store, hub.id, { title: "Price control", parentId: econ.id }, e);
+    const rent = createHole(store, hub.id, { title: "Rent control", parentId: econ.id }, e);
+    const tariffs = createHole(store, hub.id, { title: "Tariffs", parentId: econ.id }, e);
+    const steel = createHole(store, hub.id, { title: "Steel tariffs of 2002", parentId: tariffs.id }, e);
+    return { store, e, hub, econ, other, price, rent, tariffs, steel };
+  }
+
+  it("keeps children off the hub and in their parent, in order", () => {
+    const { store, hub, econ, other, price, rent, tariffs, steel } = build();
+    expect(holesOf(store, hub).map((h) => h.title)).toEqual(["Econ policies", "Film"]);
+    expect(childrenOf(store, econ).map((h) => h.id)).toEqual([price.id, rent.id, tariffs.id]);
+    expect(childrenOf(store, tariffs).map((h) => h.id)).toEqual([steel.id]);
+    expect(childrenOf(store, other)).toEqual([]);
+    expect(allHolesOf(store, hub).map((h) => h.title)).toEqual([
+      "Econ policies",
+      "Price control",
+      "Rent control",
+      "Tariffs",
+      "Steel tariffs of 2002",
+      "Film",
+    ]);
+  });
+
+  it("knows the chain back up to the hub", () => {
+    const { store, econ, tariffs, steel } = build();
+    expect(ancestorsOf(store, steel).map((h) => h.id)).toEqual([econ.id, tariffs.id]);
+    expect(ancestorsOf(store, econ)).toEqual([]);
+  });
+
+  it("reorders a rabbit hole only among the ones beside it", () => {
+    const { store, e, hub, econ, price, rent, tariffs } = build();
+    moveHole(store, tariffs.id, 0, e);
+    expect(childrenOf(store, econ).map((h) => h.id)).toEqual([tariffs.id, price.id, rent.id]);
+    expect(siblingsOf(store, rent).map((h) => h.id)).toEqual([tariffs.id, price.id, rent.id]);
+    expect(holesOf(store, hub).map((h) => h.title)).toEqual(["Econ policies", "Film"]);
+  });
+
+  it("won't delete a rabbit hole that still has rabbit holes inside", () => {
+    const { store, econ, tariffs, steel } = build();
+    expect(() => deleteHole(store, econ.id)).toThrow(InputError);
+    expect(() => deleteHole(store, tariffs.id)).toThrow(InputError);
+    deleteHole(store, steel.id);
+    expect(childrenOf(store, tariffs)).toEqual([]);
+    deleteHole(store, tariffs.id);
+    expect(childrenOf(store, econ).map((h) => h.title)).toEqual(["Price control", "Rent control"]);
+  });
+
+  it("refuses a parent from another hub", () => {
+    const { store, e, econ } = build();
+    const hub2 = createHub(store, { name: "Someone else" }, e);
+    expect(() => createHole(store, hub2.id, { title: "Sneaky", parentId: econ.id }, e)).toThrow(InputError);
+  });
+
+  it("finds sources at any depth and counts the whole branch", () => {
+    const { store, e, hub, econ, steel, rent } = build();
+    addStep(store, steel.id, src("Safeguard tariffs on imported steel.", { date: "2002-03-05" }), undefined, e);
+    addStep(store, rent.id, src("Rents were frozen at their 1943 level.", { date: "1943" }), undefined, e);
+    addStep(store, econ.id, note("An overview."), undefined, e);
+    const hits = searchHub(store, hub, "steel");
+    expect(hits.some((h) => h.hole.id === steel.id && h.step)).toBe(true);
+    const b = branchStats(store, econ);
+    expect(b).toEqual({ inside: 4, sources: 2, years: ["1943", "2002"] });
+  });
+
+  it("upgrades a store saved before nesting existed", () => {
+    const { store, hubId, holeId } = setup();
+    const old = JSON.parse(JSON.stringify(store));
+    delete old.holes[0].parentId;
+    delete old.holes[0].childOrder;
+    const fixed = normalizeStore(old);
+    expect(fixed.holes[0]).toMatchObject({ id: holeId, parentId: null, childOrder: [] });
+    expect(holesOf(fixed, fixed.hubs.find((h: { id: string }) => h.id === hubId)!).map((h) => h.id)).toEqual([holeId]);
   });
 });

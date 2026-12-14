@@ -139,7 +139,16 @@ export function HubEditor({ hub }: { hub: { id: string; name: string; tagline: s
 
 /* ---------- rabbit holes ---------- */
 
-export function NewHole({ hubId, hubSlug }: { hubId: string; hubSlug: string }) {
+export function NewHole({
+  hubId,
+  hubSlug,
+  parent,
+}: {
+  hubId: string;
+  hubSlug: string;
+  /** Create the new rabbit hole inside this one. */
+  parent?: { id: string; title: string };
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const { run, busy, error } = useAction();
@@ -147,22 +156,30 @@ export function NewHole({ hubId, hubSlug }: { hubId: string; hubSlug: string }) 
     return (
       <button className="door add" onClick={() => setOpen(true)}>
         <span className="label" style={{ color: "var(--voice-ink)" }}>
-          <Icon name="plus" size={14} /> New rabbit hole
+          <Icon name="plus" size={14} /> {parent ? "Add a rabbit hole inside this one" : "New rabbit hole"}
         </span>
-        <span className="muted">A question you keep coming back to, and the sources that answer it.</span>
+        <span className="muted">
+          {parent
+            ? `A narrower question within “${parent.title}”, with its own sources.`
+            : "A question you keep coming back to, and the sources that answer it."}
+        </span>
       </button>
     );
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = e.currentTarget;
     await run<{ slug: string }>(
-      { action: "createHole", hubId, hole: { title: val(f, "title"), question: val(f, "question") } },
+      {
+        action: "createHole",
+        hubId,
+        hole: { title: val(f, "title"), question: val(f, "question"), parentId: parent?.id ?? null },
+      },
       (hole) => router.push(`/${hubSlug}/${hole.slug}?edit=1`),
     );
   }
   return (
     <form className="form" onSubmit={submit}>
-      <h3>New rabbit hole</h3>
+      <h3>{parent ? `New rabbit hole inside “${parent.title}”` : "New rabbit hole"}</h3>
       <label>
         Title
         <input name="title" required maxLength={160} placeholder="Shooting with window light" autoFocus />
@@ -184,7 +201,18 @@ export function NewHole({ hubId, hubSlug }: { hubId: string; hubSlug: string }) 
   );
 }
 
-export function HoleOrderTools({ holeId, index, count }: { holeId: string; index: number; count: number }) {
+export function HoleOrderTools({
+  holeId,
+  index,
+  count,
+  topLevel = true,
+}: {
+  holeId: string;
+  index: number;
+  count: number;
+  /** Only the first rabbit hole on the hub itself is shown as Start here. */
+  topLevel?: boolean;
+}) {
   const { run, busy, error } = useAction();
   return (
     <div className="tools">
@@ -198,7 +226,7 @@ export function HoleOrderTools({ holeId, index, count }: { holeId: string; index
       >
         Later <Icon name="arrowRight" size={13} />
       </button>
-      {index === 0 && <span className="mono muted" style={{ alignSelf: "center" }}>Shown as Start here</span>}
+      {index === 0 && topLevel && <span className="mono muted" style={{ alignSelf: "center" }}>Shown as Start here</span>}
       {error && <span className="err">{error}</span>}
     </div>
   );
@@ -207,9 +235,14 @@ export function HoleOrderTools({ holeId, index, count }: { holeId: string; index
 export function HoleSettings({
   hole,
   hubSlug,
+  backHref,
+  hasInside = false,
 }: {
   hole: { id: string; title: string; question: string; color: HoleColor };
   hubSlug: string;
+  /** Where to go after deleting: the rabbit hole above, or the hub. */
+  backHref?: string;
+  hasInside?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -231,8 +264,12 @@ export function HoleSettings({
     if (ok) setOpen(false);
   }
   async function remove() {
+    if (hasInside) {
+      window.alert("Remove or empty the rabbit holes inside this one first.");
+      return;
+    }
     if (!window.confirm(`Delete “${hole.title}” and everything in it? This can't be undone.`)) return;
-    await run({ action: "deleteHole", holeId: hole.id }, () => router.push(`/${hubSlug}?edit=1`));
+    await run({ action: "deleteHole", holeId: hole.id }, () => router.push(backHref ?? `/${hubSlug}?edit=1`));
   }
   return (
     <form className="form" onSubmit={submit} style={{ marginTop: 16 }}>
